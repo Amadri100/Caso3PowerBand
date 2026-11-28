@@ -4,29 +4,28 @@ import powerband.comandos.BusComandos;
 import powerband.comandos.Comando;
 import powerband.comandos.ComandoPuntual;
 import powerband.sintetizadores.Sintetizador;
+import powerband.sintetizadores.ParametrosNota;
 import powerband.util.Constantes;
 
 public class Tableta extends Instrumento {
 
     public Tableta() {
-        super();
+        super(Constantes.NOMBRE_TABLETA);
     }
 
     public Tableta(Sintetizador sintetizador) {
-        super(sintetizador);
+        super(Constantes.NOMBRE_TABLETA, sintetizador);
     }
 
     public Tableta(Sintetizador sintetizador, BusComandos busComandos) {
-        super(sintetizador, busComandos);
+        super(Constantes.NOMBRE_TABLETA, sintetizador, busComandos);
     }
 
     public Comando convertirPosicion(double posicionX,
                                      double posicionY,
                                      double presion) {
-        Sintetizador destino = sintetizador();
-        if (destino == null) {
-            throw new IllegalStateException(
-                    "La tableta no tiene un sintetizador asignado");
+        if (!comprobarSintetizador()) {
+            return null;
         }
         if (!Double.isFinite(posicionX)
                 || !Double.isFinite(posicionY)
@@ -38,8 +37,12 @@ public class Tableta extends Instrumento {
         validarNormalizado("presion", presion);
         int nota = (int) Math.round(
                 posicionX * Constantes.NOTA_MIDI_MAXIMA);
-        Comando comando = new ComandoPuntual(
-                destino, nota, Constantes.DURACION_NOTA_ENTRADA_MS);
+        ParametrosNota parametros = new ParametrosNota(
+                nota,
+                Constantes.DURACION_NOTA_ENTRADA_MS,
+                presion);
+        Sintetizador destino = sintetizador();
+        Comando comando = new ComandoPuntual(destino, parametros);
         enviarComando(comando);
         return comando;
     }

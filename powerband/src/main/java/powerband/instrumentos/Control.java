@@ -4,27 +4,26 @@ import powerband.comandos.BusComandos;
 import powerband.comandos.Comando;
 import powerband.comandos.ComandoPuntual;
 import powerband.sintetizadores.Sintetizador;
+import powerband.sintetizadores.ParametrosNota;
 import powerband.util.Constantes;
 
 public class Control extends Instrumento {
 
     public Control() {
-        super();
+        super(Constantes.NOMBRE_CONTROL);
     }
 
     public Control(Sintetizador sintetizador) {
-        super(sintetizador);
+        super(Constantes.NOMBRE_CONTROL, sintetizador);
     }
 
     public Control(Sintetizador sintetizador, BusComandos busComandos) {
-        super(sintetizador, busComandos);
+        super(Constantes.NOMBRE_CONTROL, sintetizador, busComandos);
     }
 
     public Comando convertirEvento(double eje, double valor) {
-        Sintetizador destino = sintetizador();
-        if (destino == null) {
-            throw new IllegalStateException(
-                    "El control no tiene un sintetizador asignado");
+        if (!comprobarSintetizador()) {
+            return null;
         }
         if (!Double.isFinite(eje) || !Double.isFinite(valor)) {
             throw new IllegalArgumentException(
@@ -38,8 +37,10 @@ public class Control extends Instrumento {
                 Constantes.DURACION_MINIMA_MS,
                 (int) Math.round(
                         valor * Constantes.DURACION_MAXIMA_CONTROL_MS));
+        ParametrosNota parametros = new ParametrosNota(nota, duracionMs);
+        Sintetizador destino = sintetizador();
         Comando comando = new ComandoPuntual(
-                destino, nota, duracionMs);
+                destino, parametros);
         enviarComando(comando);
         return comando;
     }

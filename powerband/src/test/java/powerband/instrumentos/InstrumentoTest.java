@@ -1,6 +1,7 @@
 package powerband.instrumentos;
 
 import java.nio.file.Path;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,11 +14,14 @@ import powerband.comandos.TipoAccion;
 import powerband.logging.LoggerPowerBand;
 import powerband.sintetizadores.IdSintetizador;
 import powerband.sintetizadores.Sintetizador;
+import powerband.sintetizadores.ParametrosNota;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InstrumentoTest {
 
@@ -110,11 +114,11 @@ class InstrumentoTest {
         Tableta tableta = new Tableta(sintetizador);
 
         microfono.convertirFrecuencia(440.0, 0.5);
-        assertArrayEquals(new double[] {69.0, 300.0, 1.0},
+        assertArrayEquals(new double[] {69.0, 300.0, 0.5},
                 sintetizador.parametros);
 
         tableta.convertirPosicion(0.8, 0.25, 0.7);
-        assertArrayEquals(new double[] {102.0, 300.0, 1.0},
+        assertArrayEquals(new double[] {102.0, 300.0, 0.7},
                 sintetizador.parametros);
     }
 
@@ -168,15 +172,54 @@ class InstrumentoTest {
                 () -> control.convertirEvento(0.5, 1.1));
     }
 
+    @Test
+    void informaSinSintetizadorYNoCreaComandos() throws Exception {
+        InstrumentoDePrueba instrumento =
+                new InstrumentoDePrueba((Sintetizador) null);
+
+        assertFalse(instrumento.tieneSintetizador());
+        assertFalse(instrumento.ejecutarNotaPuntual(
+                new ParametrosNota(60, 500)));
+        assertFalse(instrumento.iniciarNota(
+                "voz-1", new ParametrosNota(60)));
+        assertFalse(instrumento.actualizarNota(
+                "voz-1", new ParametrosNota(62)));
+        assertFalse(instrumento.finalizarNota("voz-1"));
+        assertFalse(instrumento.liberarNotas());
+
+        String log = Files.readString(
+                carpetaTemporal.resolve("powerband.log"));
+        assertTrue(log.contains("[info]"));
+        assertTrue(log.contains(
+                "no tiene sintetizador"));
+    }
+
+    @Test
+    void ejecutaOperacionesTipadasConSintetizador() {
+        SintetizadorDePrueba sintetizador = new SintetizadorDePrueba();
+        InstrumentoDePrueba instrumento =
+                new InstrumentoDePrueba(sintetizador);
+
+        assertTrue(instrumento.tieneSintetizador());
+        assertTrue(instrumento.ejecutarNotaPuntual(
+                new ParametrosNota(60, 500)));
+        assertTrue(instrumento.iniciarNota(
+                "voz-1", new ParametrosNota(60)));
+        assertTrue(instrumento.actualizarNota(
+                "voz-1", new ParametrosNota(62)));
+        assertTrue(instrumento.finalizarNota("voz-1"));
+        assertTrue(instrumento.asignarSintetizador(sintetizador));
+    }
+
     private static final class InstrumentoDePrueba extends Instrumento {
 
         private InstrumentoDePrueba(Sintetizador sintetizador) {
-            super(sintetizador);
+            super("prueba", sintetizador);
         }
 
         private InstrumentoDePrueba(Sintetizador sintetizador,
                                     BusComandos busComandos) {
-            super(sintetizador, busComandos);
+            super("prueba", sintetizador, busComandos);
         }
     }
 

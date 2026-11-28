@@ -28,6 +28,9 @@ public final class Constantes {
     public static final String OPCION_DEBUG_LOG = "Información de depuración del log";
     public static final String OPCION_AMPLITUD_GENERAL =
             "Amplitud general de sintetizadores";
+    public static final String NOMBRE_CONTROL = "control";
+    public static final String NOMBRE_MICROFONO = "microfono";
+    public static final String NOMBRE_TABLETA = "tableta";
     public static final double AMPLITUD_GENERAL_DEFECTO = 1.0;
     public static final int MAXIMO_NODOS_SOSTENIDOS = 128;
 

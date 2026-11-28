@@ -4,28 +4,27 @@ import powerband.comandos.BusComandos;
 import powerband.comandos.Comando;
 import powerband.comandos.ComandoPuntual;
 import powerband.sintetizadores.Sintetizador;
+import powerband.sintetizadores.ParametrosNota;
 import powerband.util.Constantes;
 
 public class Microfono extends Instrumento {
 
     public Microfono() {
-        super();
+        super(Constantes.NOMBRE_MICROFONO);
     }
 
     public Microfono(Sintetizador sintetizador) {
-        super(sintetizador);
+        super(Constantes.NOMBRE_MICROFONO, sintetizador);
     }
 
     public Microfono(Sintetizador sintetizador, BusComandos busComandos) {
-        super(sintetizador, busComandos);
+        super(Constantes.NOMBRE_MICROFONO, sintetizador, busComandos);
     }
 
     public Comando convertirFrecuencia(double frecuenciaHz,
                                        double amplitud) {
-        Sintetizador destino = sintetizador();
-        if (destino == null) {
-            throw new IllegalStateException(
-                    "El microfono no tiene un sintetizador asignado");
+        if (!comprobarSintetizador()) {
+            return null;
         }
         validarAmplitud(amplitud);
         double notaMidiDouble = frecuenciaAMidi(frecuenciaHz);
@@ -40,8 +39,12 @@ public class Microfono extends Instrumento {
             throw fallo;
         }
         int notaMidi = (int) notaRedondeada;
-        Comando comando = new ComandoPuntual(destino,
-                notaMidi, Constantes.DURACION_NOTA_ENTRADA_MS);
+        ParametrosNota parametros = new ParametrosNota(
+                notaMidi,
+                Constantes.DURACION_NOTA_ENTRADA_MS,
+                amplitud);
+        Sintetizador destino = sintetizador();
+        Comando comando = new ComandoPuntual(destino, parametros);
         enviarComando(comando);
         return comando;
     }
