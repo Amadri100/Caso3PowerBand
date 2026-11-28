@@ -134,23 +134,23 @@ class ControladorDispositivosTest {
         List<String> aplicadas = new ArrayList<>();
         EntradaMicrofono entradaMicrofono = new EntradaMicrofono(microfono) {
             @Override
-            public void seleccionarDispositivo(String id) {
-                super.seleccionarDispositivo(id);
+            public boolean seleccionarDispositivo(String id) {
                 aplicadas.add("microfono:" + id);
+                return true;
             }
         };
         EntradaControl entradaControl = new EntradaControl(control) {
             @Override
-            public void seleccionarDispositivo(String id) {
-                super.seleccionarDispositivo(id);
+            public boolean seleccionarDispositivo(String id) {
                 aplicadas.add("control:" + id);
+                return true;
             }
         };
         EntradaTableta entradaTableta = new EntradaTableta(tableta) {
             @Override
-            public void seleccionarDispositivo(String id) {
-                super.seleccionarDispositivo(id);
+            public boolean seleccionarDispositivo(String id) {
                 aplicadas.add("tableta:" + id);
+                return true;
             }
         };
         Map<String, List<DispositivoEntrada>> catalogo = new HashMap<>();

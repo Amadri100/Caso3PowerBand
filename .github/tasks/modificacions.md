@@ -22,7 +22,9 @@ updated: 2026-11-23
 + Relacionado a las entradas, slidas y compatibilidad
 - [x] T-358 | Nuevo sintetizador y cliente | status: done | deps: ninguna
 - [x] T-359 | Mejora y reestructuracion de sintetizadores | status: done | deps: T-358
-- [x] T-360 | Contrato de Instrumento | status: in-progress | deps: T-358, T-359
-- [x] T-370 | Instrumento control | status: in-progress | deps: T-358, T-359, T-360
-- [x] T-380 | Instrumento microfono | status: in-progress | deps: T-358, T-359, T-360
-- [x] T-390 | Instrumento tableta | status: in-progress | deps: T-358, T-359, T-360
+- [x] T-360 | Sistema base de instrumentos y dispositivos | status: done | deps: T-358, T-359
+- [ ] T-361 | Nuevo contrato de instrumentos | status: draft | deps: T-360
+- [ ] T-362 | Limpieza de metodos | status: Todo | deps: T-358, T-360
+- [ ] T-370 | Instrumento control | status: in-progress | deps: T-358, T-359, T-360s
+- [ ] T-380 | Instrumento microfono | status: in-progress | deps: T-358, T-359, T-360s
+- [ ] T-390 | Instrumento tableta | status: in-progress | deps: T-358, T-359, T-360s

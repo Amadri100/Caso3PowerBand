@@ -99,16 +99,38 @@ public class EntradaMicrofono extends Entrada {
                 .toList();
     }
 
-    public void seleccionarDispositivo(String id) {
+    @Override
+    public List<DispositivoEntrada> listarSeleccionables() {
+        return dispositivosCompatibles();
+    }
+
+    @Override
+    public boolean seleccionarDispositivo(String id) {
         Objects.requireNonNull(id, "id");
         if (id.isBlank()) {
             throw new IllegalArgumentException("El identificador del microfono no puede estar vacio");
         }
+        if (!dispositivosCompatibles().stream()
+                .anyMatch(dispositivo -> dispositivo.id().equals(id))) {
+            return false;
+        }
         dispositivoSeleccionado = id;
+        return true;
     }
 
+    @Override
+    public String dispositivoSeleccionado() {
+        return dispositivoSeleccionado;
+    }
+
+    @Override
     public void limpiarDispositivoSeleccionado() {
         dispositivoSeleccionado = null;
+    }
+
+    @Override
+    public boolean estaDisponible(String id) {
+        return comprobarDisponibilidad(id) == DisponibilidadDispositivo.DISPONIBLE;
     }
 
     private static AudioFormat formato() {

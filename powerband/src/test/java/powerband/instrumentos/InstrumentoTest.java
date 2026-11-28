@@ -45,7 +45,7 @@ class InstrumentoTest {
     }
 
     @Test
-    void publicaUnaAccionPorCadaSintetizadorDestino() {
+    void publicaUnaAccionAlUnicoSintetizadorDestino() {
         SintetizadorDePrueba primero = new SintetizadorDePrueba();
         SintetizadorDePrueba segundo = new SintetizadorDePrueba();
         BusComandos bus = new BusComandos();
@@ -54,12 +54,12 @@ class InstrumentoTest {
                 publicaciones.add(1));
         InstrumentoDePrueba instrumento =
                 new InstrumentoDePrueba(primero, bus);
-        instrumento.agregarSintetizador(segundo);
+        instrumento.reemplazarSintetizador(segundo);
 
         instrumento.enviarAccion(TipoAccion.PUNTUAL, 60.0);
 
-        assertEquals(2, publicaciones.size());
-        assertEquals(TipoAccion.PUNTUAL, primero.tipoAccion);
+        assertEquals(1, publicaciones.size());
+        assertEquals(null, primero.tipoAccion);
         assertEquals(TipoAccion.PUNTUAL, segundo.tipoAccion);
     }
 
@@ -110,11 +110,11 @@ class InstrumentoTest {
         Tableta tableta = new Tableta(sintetizador);
 
         microfono.convertirFrecuencia(440.0, 0.5);
-        assertArrayEquals(new double[] {69.0, 300.0},
+        assertArrayEquals(new double[] {69.0, 300.0, 1.0},
                 sintetizador.parametros);
 
         tableta.convertirPosicion(0.8, 0.25, 0.7);
-        assertArrayEquals(new double[] {102.0, 300.0},
+        assertArrayEquals(new double[] {102.0, 300.0, 1.0},
                 sintetizador.parametros);
     }
 

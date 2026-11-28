@@ -116,18 +116,40 @@ public class EntradaControl extends Entrada {
         return "control:" + controlador.getType() + ":" + controlador.getName();
     }
 
-    public void seleccionarDispositivo(String nombre) {
+    @Override
+    public List<DispositivoEntrada> listarSeleccionables() {
+        return dispositivosCompatibles();
+    }
+
+    @Override
+    public boolean seleccionarDispositivo(String nombre) {
         Objects.requireNonNull(nombre, "nombreDispositivo");
         if (nombre.isBlank()) {
             throw new IllegalArgumentException(
                     "El identificador del control no puede estar vacio");
         }
+        if (!dispositivosCompatibles().stream()
+                .anyMatch(dispositivo -> dispositivo.id().equals(nombre))) {
+            return false;
+        }
         nombreDispositivo = nombre;
+        return true;
     }
 
+    @Override
+    public String dispositivoSeleccionado() {
+        return nombreDispositivo;
+    }
+
+    @Override
     public void limpiarDispositivoSeleccionado() {
         nombreDispositivo = null;
         dispositivo = null;
+    }
+
+    @Override
+    public boolean estaDisponible(String id) {
+        return dispositivoDisponible(id);
     }
 
     public static boolean dispositivoDisponible(String id) {

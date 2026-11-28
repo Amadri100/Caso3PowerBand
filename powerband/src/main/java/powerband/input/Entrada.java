@@ -1,11 +1,13 @@
 package powerband.input;
 
 import java.util.Objects;
+import java.util.List;
 import java.util.function.Consumer;
 
 import powerband.logging.LoggerPowerBand;
 import powerband.logging.Log;
 import powerband.logging.OrigenLog;
+import powerband.util.DispositivoEntrada;
 
 public abstract class Entrada implements AutoCloseable {
 
@@ -32,6 +34,25 @@ public abstract class Entrada implements AutoCloseable {
 
     public String nombre() {
         return nombre;
+    }
+
+    public List<DispositivoEntrada> listarSeleccionables() {
+        return List.of();
+    }
+
+    public boolean seleccionarDispositivo(String dispositivoId) {
+        return false;
+    }
+
+    public String dispositivoSeleccionado() {
+        return null;
+    }
+
+    public void limpiarDispositivoSeleccionado() {
+    }
+
+    public boolean estaDisponible(String dispositivoId) {
+        return false;
     }
 
     public synchronized void iniciar() {

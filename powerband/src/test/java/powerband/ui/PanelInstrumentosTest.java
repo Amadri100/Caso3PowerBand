@@ -86,7 +86,7 @@ public class PanelInstrumentosTest {
             assertEquals(new DispositivoEntrada("teclado", "teclado"),
                     panelReferencia.get().selectorDispositivo()
                             .getSelectedItem());
-            assertEquals(2,
+            assertEquals(1,
                     panelReferencia.get().listaSintetizadores()
                             .getSelectedIndices().length);
         });
@@ -175,7 +175,7 @@ public class PanelInstrumentosTest {
         assertEquals("gamepad", dispositivoAsignado.get());
         assertEquals("piano", instrumentoSintetizadores.get());
         assertEquals(
-                List.of(IdSintetizador.PIANO, IdSintetizador.BAJO),
+                List.of(IdSintetizador.PIANO),
                 sintetizadoresAsignados.get());
     }
 
@@ -229,13 +229,15 @@ public class PanelInstrumentosTest {
             assertTrue(panelReferencia.get().mensajeEstado().getText()
                     .contains("No hay dispositivos compatibles"));
             assertTrue(!panelReferencia.get().botonDispositivo().isEnabled());
-            panelReferencia.get().listaSintetizadores().clearSelection();
+            panelReferencia.get().selectorSintetizador().setSelectedItem(
+                    IdSintetizador.PIANO);
             panelReferencia.get().botonSintetizadores().doClick();
         });
         esperarDisponible(panelReferencia.get().botonSintetizadores());
 
         assertNotNull(sintetizadoresAsignados.get());
-        assertTrue(sintetizadoresAsignados.get().isEmpty());
+        assertEquals(List.of(IdSintetizador.PIANO),
+                sintetizadoresAsignados.get());
     }
 
     @Test

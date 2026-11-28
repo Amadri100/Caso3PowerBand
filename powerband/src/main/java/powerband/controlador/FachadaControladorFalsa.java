@@ -153,6 +153,19 @@ public final class FachadaControladorFalsa implements FachadaControlador {
     }
 
     @Override
+    public Map<String, IdSintetizador> sintetizadorPorInstrumento() {
+        Map<String, IdSintetizador> copia = new LinkedHashMap<>();
+        for (Map.Entry<String, List<IdSintetizador>> asignacion
+                : asignacionesSintetizador.entrySet()) {
+            if (!asignacion.getValue().isEmpty()) {
+                copia.put(asignacion.getKey(),
+                        asignacion.getValue().get(0));
+            }
+        }
+        return Collections.unmodifiableMap(copia);
+    }
+
+    @Override
     public boolean reemplazarSintetizadores(
             String instrumentoId,
             List<IdSintetizador> sintetizadorIds) {

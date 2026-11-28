@@ -4,12 +4,9 @@ import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
@@ -47,10 +44,14 @@ public final class PanelInstrumentos extends JPanel {
             new JList<>(modeloInstrumentos);
     private final JComboBox<DispositivoEntrada> selectorDispositivo =
             new JComboBox<>();
+    @Deprecated
     private final DefaultListModel<IdSintetizador> modeloSintetizadores =
             new DefaultListModel<>();
+    @Deprecated
     private final JList<IdSintetizador> listaSintetizadores =
             new JList<>(modeloSintetizadores);
+    private final JComboBox<IdSintetizador> selectorSintetizador =
+            new JComboBox<>();
     private final JButton botonDispositivo =
             new JButton("Asignar dispositivo");
     private final JButton botonSintetizadores =
@@ -117,8 +118,6 @@ public final class PanelInstrumentos extends JPanel {
 
         listaInstrumentos.setSelectionMode(
                 ListSelectionModel.SINGLE_SELECTION);
-        listaSintetizadores.setSelectionMode(
-                ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
         listaInstrumentos.addListSelectionListener(evento -> {
             if (!evento.getValueIsAdjusting()) {
                 cargarSeleccion();
@@ -127,7 +126,7 @@ public final class PanelInstrumentos extends JPanel {
         botonDispositivo.addActionListener(
                 evento -> asignarDispositivo());
         botonSintetizadores.addActionListener(
-                evento -> asignarSintetizadores());
+                evento -> asignarSintetizador());
         botonActualizar.addActionListener(evento -> cargarSeleccion());
         modoDescubrimiento.addActionListener(evento ->
                 controlador.establecerModoDescubrimientoTableta(modoDescubrimiento.isSelected()));
@@ -212,6 +211,11 @@ public final class PanelInstrumentos extends JPanel {
         return selectorDispositivo;
     }
 
+    protected JComboBox<IdSintetizador> selectorSintetizador() {
+        return selectorSintetizador;
+    }
+
+    @Deprecated
     protected JList<IdSintetizador> listaSintetizadores() {
         return listaSintetizadores;
     }
@@ -295,12 +299,16 @@ public final class PanelInstrumentos extends JPanel {
                 ConstantesGUI.MARGEN_TARJETA_VERTICAL,
                 ConstantesGUI.MARGEN_TARJETA_HORIZONTAL));
         sintetizadores.add(
-                new JLabel("Sintetizadores asignados:",
+                new JLabel("Sintetizador asignado:",
                         SwingConstants.LEFT),
                 BorderLayout.NORTH);
-        sintetizadores.add(
-                new JScrollPane(listaSintetizadores),
-                BorderLayout.CENTER);
+        JPanel selector = new JPanel(new FlowLayout(
+                FlowLayout.LEFT, ConstantesGUI.ESPACIADO_TARJETAS, 0));
+        selector.setBackground(ConstantesGUI.COLOR_BLANCO);
+        selector.add(selectorSintetizador);
+        selectorSintetizador.setPreferredSize(
+                new Dimension(180, 24));
+        sintetizadores.add(selector, BorderLayout.CENTER);
         sintetizadores.add(botonSintetizadores, BorderLayout.SOUTH);
         panel.add(sintetizadores, BorderLayout.CENTER);
 
@@ -337,10 +345,12 @@ public final class PanelInstrumentos extends JPanel {
                     for (String instrumento : catalogo.instrumentos()) {
                         modeloInstrumentos.addElement(instrumento);
                     }
-                    modeloSintetizadores.clear();
+                    selectorSintetizador.removeAllItems();
+                        modeloSintetizadores.clear();
                     for (IdSintetizador sintetizador
                             : catalogo.sintetizadores()) {
-                        modeloSintetizadores.addElement(sintetizador);
+                        selectorSintetizador.addItem(sintetizador);
+                            modeloSintetizadores.addElement(sintetizador);
                     }
                     if (!modeloInstrumentos.isEmpty()) {
                         listaInstrumentos.setSelectedIndex(0);
@@ -391,7 +401,8 @@ public final class PanelInstrumentos extends JPanel {
                 return new Seleccion(
                         controlador.listarDispositivos(instrumento),
                         controlador.dispositivoPorInstrumento(),
-                        controlador.sintetizadoresPorInstrumento());
+                        controlador.sintetizadoresPorInstrumento(),
+                        controlador.sintetizadorPorInstrumento());
             }
 
             @Override
@@ -433,15 +444,20 @@ public final class PanelInstrumentos extends JPanel {
         }
         selectorDispositivo.setSelectedItem(asignado);
 
-        List<IdSintetizador> asignados =
-                seleccion.sintetizadoresPorInstrumento().getOrDefault(instrumento, List.of());
+        IdSintetizador sintetizadorAsignado =
+                seleccion.sintetizadorPorInstrumento().get(instrumento);
+        selectorSintetizador.setSelectedItem(sintetizadorAsignado);
+        if (sintetizadorAsignado == null
+                && selectorSintetizador.getItemCount() > 0) {
+            selectorSintetizador.setSelectedIndex(0);
+            sintetizadorAsignado = (IdSintetizador)
+                    selectorSintetizador.getSelectedItem();
+        }
         listaSintetizadores.clearSelection();
-        for (int indice = 0;
-                indice < modeloSintetizadores.size();
-                indice++) {
-            if (asignados.contains(
-                    modeloSintetizadores.getElementAt(indice))) {
-                listaSintetizadores.addSelectionInterval(indice, indice);
+        if (sintetizadorAsignado != null) {
+            int indice = modeloSintetizadores.indexOf(sintetizadorAsignado);
+            if (indice >= 0) {
+                listaSintetizadores.setSelectedIndex(indice);
             }
         }
         mensajeEstado.setText(seleccion.dispositivos().isEmpty()
@@ -480,18 +496,18 @@ public final class PanelInstrumentos extends JPanel {
                 });
     }
 
-    private void asignarSintetizadores() {
+    private void asignarSintetizador() {
         String instrumento = listaInstrumentos.getSelectedValue();
         if (instrumento == null) {
             return;
         }
-
-        Set<IdSintetizador> seleccionados = new LinkedHashSet<>(
-                listaSintetizadores.getSelectedValuesList());
-        List<IdSintetizador> ids = new ArrayList<>(seleccionados);
+        Object seleccionado = selectorSintetizador.getSelectedItem();
+        if (!(seleccionado instanceof IdSintetizador sintetizador)) {
+            return;
+        }
         ejecutarOperacion(
                 () -> controlador.reemplazarSintetizadores(
-                        instrumento, ids),
+                        instrumento, List.of(sintetizador)),
                 asignado -> {
                     if (asignado) {
                         mensajeEstado.setText(
@@ -560,6 +576,8 @@ public final class PanelInstrumentos extends JPanel {
         listaInstrumentos.setEnabled(disponible);
         selectorDispositivo.setEnabled(disponible && !consultaEnCurso
                 && selectorDispositivo.getItemCount() > 0);
+        selectorSintetizador.setEnabled(disponible && !consultaEnCurso
+                && selectorSintetizador.getItemCount() > 0);
         listaSintetizadores.setEnabled(disponible && !consultaEnCurso);
         botonDispositivo.setEnabled(disponible && !consultaEnCurso
                 && selectorDispositivo.getSelectedItem() != null);
@@ -581,6 +599,32 @@ public final class PanelInstrumentos extends JPanel {
     private record Seleccion(
             List<DispositivoEntrada> dispositivos,
             Map<String, String> dispositivosPorInstrumento,
-            Map<String, List<IdSintetizador>> sintetizadoresPorInstrumento) {
+            Map<String, List<IdSintetizador>> sintetizadoresPorInstrumento,
+            Map<String, IdSintetizador> sintetizadorPorInstrumento) {
+        private Seleccion {
+            dispositivos = dispositivos == null ? List.of() : dispositivos;
+            dispositivosPorInstrumento =
+                    dispositivosPorInstrumento == null
+                            ? Map.of() : dispositivosPorInstrumento;
+            sintetizadoresPorInstrumento =
+                    sintetizadoresPorInstrumento == null
+                            ? Map.of() : sintetizadoresPorInstrumento;
+            sintetizadorPorInstrumento =
+                    sintetizadorPorInstrumento == null
+                            ? Map.of() : sintetizadorPorInstrumento;
+            Map<String, IdSintetizador> derivado =
+                    new java.util.LinkedHashMap<>(
+                            sintetizadorPorInstrumento);
+            for (Map.Entry<String, List<IdSintetizador>> asignacion
+                    : sintetizadoresPorInstrumento.entrySet()) {
+                if (!derivado.containsKey(asignacion.getKey())
+                        && !asignacion.getValue().isEmpty()) {
+                    derivado.put(asignacion.getKey(),
+                            asignacion.getValue().get(0));
+                }
+            }
+            sintetizadorPorInstrumento =
+                    java.util.Collections.unmodifiableMap(derivado);
+        }
     }
 }

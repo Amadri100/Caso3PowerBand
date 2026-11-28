@@ -53,7 +53,7 @@ final class ControladorDispositivos {
     private final Object bloqueoCambioDispositivo = new Object();
     private final Map<String, String> asignacionesDispositivo = new LinkedHashMap<>();
     private final Map<String, Long> versionesDesconexion = new LinkedHashMap<>();
-    private final Map<String, List<IdSintetizador>> asignacionesSintetizador =
+    private final Map<String, IdSintetizador> asignacionesSintetizador =
             new LinkedHashMap<>();
     private final Function<String, List<DispositivoEntrada>> proveedorDispositivos;
     private final boolean deteccionReal;
@@ -201,7 +201,10 @@ final class ControladorDispositivos {
                     if (versionesDesconexion.getOrDefault(instrumentoId, 0L) != version) {
                         return asignacionInvalida("La entrada se desconectó durante la asignación");
                     }
-                    seleccionar(instrumentoId, dispositivoId);
+                    if (!seleccionar(instrumentoId, dispositivoId)) {
+                        return asignacionInvalida(
+                                "El dispositivo ya no está disponible");
+                    }
                 }
                 if (reiniciar) {
                     entrada.iniciar();
@@ -350,13 +353,13 @@ final class ControladorDispositivos {
     private record AsignacionVigilada(String id, long version) {
     }
 
-    private void seleccionar(String instrumentoId, String dispositivoId) {
-        switch (instrumentoId) {
+    private boolean seleccionar(String instrumentoId, String dispositivoId) {
+        return switch (instrumentoId) {
             case "control" -> entradaControl.seleccionarDispositivo(dispositivoId);
             case "microfono" -> entradaMicrofono.seleccionarDispositivo(dispositivoId);
             case "tableta" -> entradaTableta.seleccionarDispositivo(dispositivoId);
             default -> throw new IllegalArgumentException("Instrumento no válido");
-        }
+        };
     }
 
     private void limpiarSeleccion(String instrumentoId) {
@@ -366,13 +369,6 @@ final class ControladorDispositivos {
             case "tableta" -> entradaTableta.limpiarDispositivoSeleccionado();
             default -> throw new IllegalArgumentException("Instrumento no válido");
         }
-    }
-
-    boolean asignarSintetizador(String instrumentoId, IdSintetizador sintetizadorId) {
-        if (sintetizadorId == null) {
-            return asignacionInvalida("El sintetizador no es válido");
-        }
-        return reemplazarSintetizadores(instrumentoId, List.of(sintetizadorId));
     }
 
     protected List<String> listarInstrumentos() {
@@ -392,42 +388,77 @@ final class ControladorDispositivos {
     protected Map<String, List<IdSintetizador>> sintetizadoresPorInstrumento() {
         synchronized (bloqueoAsignaciones) {
             Map<String, List<IdSintetizador>> copia = new LinkedHashMap<>();
-            for (Map.Entry<String, List<IdSintetizador>> asignacion
+            for (Map.Entry<String, IdSintetizador> asignacion
                     : asignacionesSintetizador.entrySet()) {
-                copia.put(asignacion.getKey(), List.copyOf(asignacion.getValue()));
+                copia.put(asignacion.getKey(),
+                        List.of(asignacion.getValue()));
             }
             return Collections.unmodifiableMap(copia);
+        }
+    }
+
+    protected Map<String, IdSintetizador> sintetizadorPorInstrumento() {
+        synchronized (bloqueoAsignaciones) {
+            return Collections.unmodifiableMap(
+                    new LinkedHashMap<>(asignacionesSintetizador));
         }
     }
 
     boolean reemplazarSintetizadores(
             String instrumentoId, List<IdSintetizador> sintetizadorIds) {
         Objects.requireNonNull(sintetizadorIds, "sintetizadorIds");
+        if (sintetizadorIds.size() > 1) {
+            return asignacionInvalida(
+                    "Un instrumento solo puede tener un sintetizador");
+        }
+        if (sintetizadorIds.isEmpty()) {
+            return asignarSintetizador(instrumentoId, null);
+        }
+        return asignarSintetizador(instrumentoId, sintetizadorIds.get(0));
+    }
+
+    boolean asignarSintetizador(
+            String instrumentoId, IdSintetizador sintetizadorId) {
         Instrumento instrumento = instrumentos.get(instrumentoId);
         if (instrumento == null) {
             return asignacionInvalida("Instrumento no válido");
         }
-        Set<IdSintetizador> idsUnicos = new LinkedHashSet<>(sintetizadorIds);
-        if (idsUnicos.stream().anyMatch(id -> id == null
-                || !listarSintetizadores().contains(id))) {
-            return asignacionInvalida("Uno o más sintetizadores no son válidos");
+        if (sintetizadorId == null) {
+            Sintetizador anterior = instrumento.sintetizador();
+            if (anterior != null) {
+                try {
+                    anterior.liberarTodasLasNotas();
+                } catch (RuntimeException fallo) {
+                    return asignacionInvalida(
+                            "No se pudieron liberar las notas del sintetizador");
+                }
+            }
+            instrumento.retirarSintetizador();
+            asignacionesSintetizador.remove(instrumentoId);
+            return true;
+        }
+        if (!listarSintetizadores().contains(sintetizadorId)) {
+            return asignacionInvalida("El sintetizador no es válido");
         }
         String sintetizadorNoDisponible = null;
         synchronized (bloqueoAsignaciones) {
-            List<Sintetizador> destinos = new ArrayList<>();
-            for (IdSintetizador id : idsUnicos) {
-                Sintetizador sintetizador = sintetizadores.get(id);
-                if (!sintetizadores.isEmpty() && sintetizador == null) {
-                    sintetizadorNoDisponible = "No está disponible el sintetizador " + id;
-                    break;
-                }
-                if (sintetizador != null) {
-                    destinos.add(sintetizador);
-                }
+            Sintetizador sintetizador = sintetizadores.get(sintetizadorId);
+            if (sintetizador == null) {
+                sintetizadorNoDisponible =
+                        "No está disponible el sintetizador " + sintetizadorId;
             }
             if (sintetizadorNoDisponible == null) {
-                instrumento.reemplazarSintetizadores(destinos);
-                asignacionesSintetizador.put(instrumentoId, List.copyOf(idsUnicos));
+                Sintetizador anterior = instrumento.sintetizador();
+                if (anterior != null && anterior != sintetizador) {
+                    try {
+                        anterior.liberarTodasLasNotas();
+                    } catch (RuntimeException fallo) {
+                        return asignacionInvalida(
+                                "No se pudieron liberar las notas del sintetizador");
+                    }
+                }
+                instrumento.reemplazarSintetizador(sintetizador);
+                asignacionesSintetizador.put(instrumentoId, sintetizadorId);
             }
         }
         if (sintetizadorNoDisponible != null) {
@@ -461,24 +492,20 @@ final class ControladorDispositivos {
             Sintetizador piano = sintetizadores.get(IdSintetizador.PIANO);
             for (String instrumentoId : INSTRUMENTOS) {
                 if (!asignacionesSintetizador.containsKey(instrumentoId)) {
-                    instrumentos.get(instrumentoId).reemplazarSintetizadores(
-                            List.of(piano));
+                    instrumentos.get(instrumentoId).reemplazarSintetizador(piano);
                     asignacionesSintetizador.put(
-                            instrumentoId, List.of(IdSintetizador.PIANO));
+                            instrumentoId, IdSintetizador.PIANO);
                 }
             }
-            for (Map.Entry<String, List<IdSintetizador>> asignacion
+            for (Map.Entry<String, IdSintetizador> asignacion
                     : asignacionesSintetizador.entrySet()) {
                 Instrumento instrumento = instrumentos.get(asignacion.getKey());
                 if (instrumento != null) {
-                    List<Sintetizador> destinos = new ArrayList<>();
-                    for (IdSintetizador id : asignacion.getValue()) {
-                        Sintetizador destino = sintetizadores.get(id);
-                        if (destino != null) {
-                            destinos.add(destino);
-                        }
+                    Sintetizador destino =
+                            sintetizadores.get(asignacion.getValue());
+                    if (destino != null) {
+                        instrumento.reemplazarSintetizador(destino);
                     }
-                    instrumento.reemplazarSintetizadores(destinos);
                 }
             }
         }

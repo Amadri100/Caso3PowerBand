@@ -651,12 +651,13 @@ class AsignacionesYGrabacionControladorTest {
         }
 
         @Override
-        public void seleccionarDispositivo(String nombre) {
+        public boolean seleccionarDispositivo(String nombre) {
             if (nombre.equals(seleccionQueFalla)) {
                 throw new IllegalStateException("fallo al seleccionar control");
             }
-            super.seleccionarDispositivo(nombre);
+            boolean seleccionado = super.seleccionarDispositivo(nombre);
             dispositivoSeleccionado = nombre;
+            return seleccionado;
         }
 
         @Override
@@ -665,7 +666,7 @@ class AsignacionesYGrabacionControladorTest {
             dispositivoSeleccionado = null;
         }
 
-        private String dispositivoSeleccionado() {
+        public String dispositivoSeleccionado() {
             return dispositivoSeleccionado;
         }
 

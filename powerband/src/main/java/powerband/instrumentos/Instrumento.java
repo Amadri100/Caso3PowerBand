@@ -1,6 +1,5 @@
 package powerband.instrumentos;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -8,15 +7,14 @@ import powerband.comandos.BusComandos;
 import powerband.comandos.Comando;
 import powerband.comandos.ComandoReconstruido;
 import powerband.comandos.TipoAccion;
-import powerband.logging.LoggerPowerBand;
 import powerband.logging.Log;
+import powerband.logging.LoggerPowerBand;
 import powerband.logging.OrigenLog;
 import powerband.sintetizadores.Sintetizador;
 
 public abstract class Instrumento {
 
     private Sintetizador sintetizador;
-    private final List<Sintetizador> sintetizadores = new ArrayList<>();
     private final BusComandos busComandos;
 
     protected Instrumento() {
@@ -34,21 +32,6 @@ public abstract class Instrumento {
     protected Instrumento(Sintetizador sintetizador, BusComandos busComandos) {
         this.sintetizador = sintetizador;
         this.busComandos = Objects.requireNonNull(busComandos, "busComandos");
-        if (sintetizador != null) {
-            sintetizadores.add(sintetizador);
-        }
-    }
-
-    protected Instrumento(List<? extends Sintetizador> sintetizadores,
-                         BusComandos busComandos) {
-        this.busComandos = Objects.requireNonNull(busComandos, "busComandos");
-        Objects.requireNonNull(sintetizadores, "sintetizadores");
-        for (Sintetizador destino : sintetizadores) {
-            agregarSintetizador(destino);
-        }
-        this.sintetizador = this.sintetizadores.isEmpty()
-                ? null
-                : this.sintetizadores.get(0);
     }
 
     public synchronized Sintetizador sintetizador() {
@@ -63,16 +46,6 @@ public abstract class Instrumento {
             Sintetizador nuevoSintetizador) {
         Sintetizador anterior = sintetizador;
         sintetizador = nuevoSintetizador;
-        if (nuevoSintetizador != null) {
-            int indice = sintetizadores.indexOf(anterior);
-            if (indice >= 0) {
-                sintetizadores.set(indice, nuevoSintetizador);
-            } else if (!sintetizadores.contains(nuevoSintetizador)) {
-                sintetizadores.add(nuevoSintetizador);
-            }
-        } else if (anterior != null) {
-            sintetizadores.remove(anterior);
-        }
         return anterior;
     }
 
@@ -84,48 +57,36 @@ public abstract class Instrumento {
         reemplazarSintetizador(nuevoSintetizador);
     }
 
-    public synchronized void agregarSintetizador(
-            Sintetizador nuevoSintetizador) {
-        Objects.requireNonNull(nuevoSintetizador, "nuevoSintetizador");
-        boolean existe = sintetizadores.stream()
-                .anyMatch(destino -> destino == nuevoSintetizador);
-        if (!existe) {
-            sintetizadores.add(nuevoSintetizador);
-        }
-        if (sintetizador == null) {
-            sintetizador = nuevoSintetizador;
-        }
-    }
-
     public synchronized void retirarSintetizador(
             Sintetizador sintetizadorRetirar) {
         Objects.requireNonNull(sintetizadorRetirar, "sintetizadorRetirar");
-        sintetizadores.removeIf(destino -> destino == sintetizadorRetirar);
         if (sintetizador == sintetizadorRetirar) {
-            sintetizador = sintetizadores.isEmpty()
-                    ? null
-                    : sintetizadores.get(0);
+            sintetizador = null;
         }
     }
 
+    public void retirarSintetizador() {
+        sintetizador = null;
+    }
+
+    @Deprecated
+    public synchronized void agregarSintetizador(
+            Sintetizador nuevoSintetizador) {
+        reemplazarSintetizador(nuevoSintetizador);
+    }
+
+    @Deprecated
     public synchronized void reemplazarSintetizadores(
             List<? extends Sintetizador> nuevosSintetizadores) {
         Objects.requireNonNull(nuevosSintetizadores, "nuevosSintetizadores");
-        sintetizadores.clear();
-        for (Sintetizador destino : nuevosSintetizadores) {
-            if (destino != null
-                    && sintetizadores.stream()
-                            .noneMatch(actual -> actual == destino)) {
-                sintetizadores.add(destino);
-            }
-        }
-        sintetizador = sintetizadores.isEmpty()
+        sintetizador = nuevosSintetizadores.isEmpty()
                 ? null
-                : sintetizadores.get(0);
+                : nuevosSintetizadores.get(0);
     }
 
+    @Deprecated
     public synchronized List<Sintetizador> sintetizadores() {
-        return List.copyOf(sintetizadores);
+        return sintetizador == null ? List.of() : List.of(sintetizador);
     }
 
     public BusComandos busComandos() {
@@ -133,17 +94,14 @@ public abstract class Instrumento {
     }
 
     public void enviarAccion(TipoAccion tipoAccion, double... parametros) {
-        List<Sintetizador> destinos = sintetizadores();
-        if (destinos.isEmpty()) {
+        Sintetizador destino = sintetizador();
+        if (destino == null) {
             throw new IllegalStateException(
                     "El instrumento no tiene un sintetizador asignado");
         }
-        for (Sintetizador destino : destinos) {
-            Comando comando;
-            comando = new ComandoReconstruido(
-                    destino, tipoAccion, parametros);
-            enviarComando(comando);
-        }
+        Comando comando = new ComandoReconstruido(
+                destino, tipoAccion, parametros);
+        enviarComando(comando);
     }
 
     public void ejecutarAccion(TipoAccion tipoAccion, double... parametros) {

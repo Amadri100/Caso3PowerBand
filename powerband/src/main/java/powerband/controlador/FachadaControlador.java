@@ -35,6 +35,20 @@ public interface FachadaControlador {
 
     public Map<String, List<IdSintetizador>> sintetizadoresPorInstrumento();
 
+    public default Map<String, IdSintetizador>
+            sintetizadorPorInstrumento() {
+        java.util.LinkedHashMap<String, IdSintetizador> unica =
+                new java.util.LinkedHashMap<>();
+        for (Map.Entry<String, List<IdSintetizador>> asignacion
+                : sintetizadoresPorInstrumento().entrySet()) {
+            if (!asignacion.getValue().isEmpty()) {
+                unica.put(asignacion.getKey(),
+                        asignacion.getValue().get(0));
+            }
+        }
+        return java.util.Collections.unmodifiableMap(unica);
+    }
+
     public boolean reemplazarSintetizadores(
             String instrumentoId,
             List<IdSintetizador> sintetizadorIds);
