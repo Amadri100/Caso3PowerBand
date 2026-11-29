@@ -23,9 +23,6 @@ public class Microfono extends Instrumento {
 
     public Comando convertirFrecuencia(double frecuenciaHz,
                                        double amplitud) {
-        if (!comprobarSintetizador()) {
-            return null;
-        }
         validarAmplitud(amplitud);
         double notaMidiDouble = frecuenciaAMidi(frecuenciaHz);
         long notaRedondeada = Math.round(notaMidiDouble);
@@ -39,6 +36,9 @@ public class Microfono extends Instrumento {
             throw fallo;
         }
         int notaMidi = (int) notaRedondeada;
+        if (!comprobarSintetizador()) {
+            return null;
+        }
         ParametrosNota parametros = new ParametrosNota(
                 notaMidi,
                 Constantes.DURACION_NOTA_ENTRADA_MS,

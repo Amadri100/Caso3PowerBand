@@ -4,6 +4,14 @@ public final class ConstantesExcepciones {
 
     public static final String MSG_EXCEPCION_NO_CAPTURADA =
             "Excepcion no capturada";
+    public static final String MSG_VOZ_INEXISTENTE =
+            "La voz sostenida no existe";
+    public static final String MSG_VOZ_INVALIDA =
+            "El identificador de voz no puede estar vacio";
+    public static final String MSG_RESTAURACION_ENTRADA =
+            "No se pudo restablecer la entrada";
+    public static final String MSG_RESTAURACION_INSTRUMENTO =
+            "No se pudieron liberar las notas al restablecer el instrumento";
 
     public static final String PREFIJO_ARCHIVO = "ARC-";
     public static final String PREFIJO_ORDENAMIENTO = "ORD-";

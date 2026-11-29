@@ -24,9 +24,6 @@ public class Tableta extends Instrumento {
     public Comando convertirPosicion(double posicionX,
                                      double posicionY,
                                      double presion) {
-        if (!comprobarSintetizador()) {
-            return null;
-        }
         if (!Double.isFinite(posicionX)
                 || !Double.isFinite(posicionY)
                 || !Double.isFinite(presion)) {
@@ -37,6 +34,9 @@ public class Tableta extends Instrumento {
         validarNormalizado("presion", presion);
         int nota = (int) Math.round(
                 posicionX * Constantes.NOTA_MIDI_MAXIMA);
+        if (!comprobarSintetizador()) {
+            return null;
+        }
         ParametrosNota parametros = new ParametrosNota(
                 nota,
                 Constantes.DURACION_NOTA_ENTRADA_MS,

@@ -24,7 +24,7 @@ updated: 2026-11-23
 - [x] T-359 | Mejora y reestructuracion de sintetizadores | status: done | deps: T-358
 - [x] T-360 | Sistema base de instrumentos y dispositivos | status: done | deps: T-358, T-359
 - [x] T-361 | Nuevo contrato de instrumentos | status: done | deps: T-360
-- [ ] T-362 | Manejo de errores en entradas e instrumentos: datos fuera de rango, dispositivo desconocido o desconectado, entrada sin selección, instrumento sin sintetizador, voces inexistentes y fallos al publicar o liberar | status: draft | deps: T-361
+- [x] T-362 | Manejo de errores en entradas e instrumentos | status: done | deps: T-361
 - [ ] T-362 | Limpieza de metodos | status: Todo | deps: T-358, T-360
 - [ ] T-370 | Instrumento control | status: in-progress | deps: T-358, T-359, T-360s
 - [ ] T-380 | Instrumento microfono | status: in-progress | deps: T-358, T-359, T-360s

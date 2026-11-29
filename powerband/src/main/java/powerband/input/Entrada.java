@@ -8,6 +8,7 @@ import powerband.logging.LoggerPowerBand;
 import powerband.logging.Log;
 import powerband.logging.OrigenLog;
 import powerband.util.DispositivoEntrada;
+import powerband.excepciones.ConstantesExcepciones;
 
 public abstract class Entrada implements AutoCloseable {
 
@@ -34,6 +35,35 @@ public abstract class Entrada implements AutoCloseable {
 
     public String nombre() {
         return nombre;
+    }
+
+    public void restablecerAFabrica() {
+        RuntimeException falloPrincipal = null;
+        try {
+            detener();
+        } catch (RuntimeException fallo) {
+            falloPrincipal = fallo;
+        }
+        try {
+            limpiarDispositivoSeleccionado();
+        } catch (RuntimeException fallo) {
+            if (falloPrincipal == null) {
+                falloPrincipal = fallo;
+            } else {
+                falloPrincipal.addSuppressed(fallo);
+            }
+        }
+        callbackDesconexion = null;
+        callbackRunnable = null;
+        observadorDesconexion = null;
+        hilo = null;
+        if (falloPrincipal != null) {
+            LoggerPowerBand.getInstance().registrar(Log.error(
+                    ConstantesExcepciones.MSG_RESTAURACION_ENTRADA
+                            + " " + nombre,
+                    OrigenLog.INPUT, falloPrincipal));
+            throw falloPrincipal;
+        }
     }
 
     public List<DispositivoEntrada> listarSeleccionables() {

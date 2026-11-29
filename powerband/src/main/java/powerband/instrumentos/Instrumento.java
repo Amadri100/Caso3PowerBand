@@ -16,6 +16,7 @@ import powerband.logging.LoggerPowerBand;
 import powerband.logging.OrigenLog;
 import powerband.sintetizadores.Sintetizador;
 import powerband.sintetizadores.ParametrosNota;
+import powerband.excepciones.ConstantesExcepciones;
 
 public abstract class Instrumento {
     private String nombre;
@@ -98,6 +99,30 @@ public abstract class Instrumento {
         return true;
     }
 
+    public void restablecerAFabrica() {
+        RuntimeException falloPrincipal = null;
+        Sintetizador anterior;
+        synchronized (this) {
+            anterior = sintetizador;
+            sintetizador = null;
+            advertenciaSinSintetizador = false;
+        }
+        if (anterior != null) {
+            try {
+                anterior.liberarTodasLasNotas();
+            } catch (RuntimeException fallo) {
+                falloPrincipal = fallo;
+            }
+        }
+        if (falloPrincipal != null) {
+            registrarError(
+                    ConstantesExcepciones.MSG_RESTAURACION_INSTRUMENTO
+                            + " " + nombre,
+                    falloPrincipal);
+            throw falloPrincipal;
+        }
+    }
+
     @Deprecated
     public synchronized void agregarSintetizador(
             Sintetizador nuevoSintetizador) {
@@ -123,10 +148,10 @@ public abstract class Instrumento {
     }
 
     public boolean ejecutarNotaPuntual(ParametrosNota parametros) {
-        Objects.requireNonNull(parametros, "parametros");
         if (!comprobarSintetizador()) {
             return false;
         }
+        Objects.requireNonNull(parametros, "parametros");
         if (parametros.duracionMs() == null) {
             throw new IllegalArgumentException(
                     "Una nota puntual requiere duración");
@@ -138,10 +163,10 @@ public abstract class Instrumento {
     }
 
     public boolean iniciarNota(String voiceId, ParametrosNota parametros) {
-        if (!validarVozParametros(voiceId, parametros)) {
+        if (!comprobarSintetizador()) {
             return false;
         }
-        if (!comprobarSintetizador()) {
+        if (!validarVozParametros(voiceId, parametros)) {
             return false;
         }
         Comando comando = new ComandoInicio(
@@ -151,10 +176,18 @@ public abstract class Instrumento {
     }
 
     public boolean actualizarNota(String voiceId, ParametrosNota parametros) {
+        if (!comprobarSintetizador()) {
+            return false;
+        }
         if (!validarVozParametros(voiceId, parametros)) {
             return false;
         }
-        if (!comprobarSintetizador()) {
+        if (!sintetizador().tieneVoz(voiceId)) {
+            registrarError(
+                    "La voz sostenida " + voiceId
+                            + " no existe en el instrumento " + nombre,
+                    new IllegalStateException(
+                            ConstantesExcepciones.MSG_VOZ_INEXISTENTE));
             return false;
         }
         Comando comando = new ComandoActualizacion(
@@ -164,11 +197,19 @@ public abstract class Instrumento {
     }
 
     public boolean finalizarNota(String voiceId) {
+        if (!comprobarSintetizador()) {
+            return false;
+        }
         if (voiceId == null || voiceId.isBlank()) {
             throw new IllegalArgumentException(
-                    "El identificador de voz no puede estar vacio");
+                    ConstantesExcepciones.MSG_VOZ_INVALIDA);
         }
-        if (!comprobarSintetizador()) {
+        if (!sintetizador().tieneVoz(voiceId)) {
+            registrarError(
+                    "La voz sostenida " + voiceId
+                            + " no existe en el instrumento " + nombre,
+                    new IllegalStateException(
+                            ConstantesExcepciones.MSG_VOZ_INEXISTENTE));
             return false;
         }
         Comando comando = new ComandoFinalizacion(
@@ -195,7 +236,7 @@ public abstract class Instrumento {
             String voiceId, ParametrosNota parametros) {
         if (voiceId == null || voiceId.isBlank()) {
             throw new IllegalArgumentException(
-                    "El identificador de voz no puede estar vacio");
+                    ConstantesExcepciones.MSG_VOZ_INVALIDA);
         }
         Objects.requireNonNull(parametros, "parametros");
         return true;
@@ -216,13 +257,11 @@ public abstract class Instrumento {
     }
 
     public void enviarAccion(TipoAccion tipoAccion, double... parametros) {
-        Sintetizador destino = sintetizador();
-        if (destino == null) {
-            throw new IllegalStateException(
-                    "El instrumento no tiene un sintetizador asignado");
+        if (!comprobarSintetizador()) {
+            return;
         }
         Comando comando = new ComandoReconstruido(
-                destino, tipoAccion, parametros);
+                sintetizador(), tipoAccion, parametros);
         enviarComando(comando);
     }
 
@@ -232,8 +271,14 @@ public abstract class Instrumento {
 
     public void enviarComando(Comando comando) {
         Objects.requireNonNull(comando, "comando");
-        comando.ejecutar();
-        busComandos.publicar(comando, System.nanoTime());
+        try {
+            comando.ejecutar();
+            busComandos.publicar(comando, System.nanoTime());
+        } catch (RuntimeException fallo) {
+            registrarError("No se pudo ejecutar o publicar el comando "
+                    + comando.getClass().getSimpleName(), fallo);
+            throw fallo;
+        }
     }
 
     protected void publicarComando(Comando comando) {

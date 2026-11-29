@@ -187,6 +187,13 @@ public final class OrganoSintetizador implements Sintetizador {
         }
     }
 
+    @Override
+    public boolean tieneVoz(String voiceId) {
+        return voiceId != null
+                && !voiceId.isBlank()
+                && bandClient.isVoiceActive(voiceId);
+    }
+
     private void validarIdentificadorVoz(String voiceId) {
         if (voiceId == null || voiceId.isBlank()) {
             throw new IllegalArgumentException(

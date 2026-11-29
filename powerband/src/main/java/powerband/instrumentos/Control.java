@@ -22,15 +22,15 @@ public class Control extends Instrumento {
     }
 
     public Comando convertirEvento(double eje, double valor) {
-        if (!comprobarSintetizador()) {
-            return null;
-        }
         if (!Double.isFinite(eje) || !Double.isFinite(valor)) {
             throw new IllegalArgumentException(
                     "El evento del control debe contener valores finitos");
         }
         validarValorNormalizado("eje", eje);
         validarValorNormalizado("valor", valor);
+        if (!comprobarSintetizador()) {
+            return null;
+        }
         int nota = (int) Math.round(
                 eje * Constantes.NOTA_MIDI_MAXIMA);
         int duracionMs = Math.max(

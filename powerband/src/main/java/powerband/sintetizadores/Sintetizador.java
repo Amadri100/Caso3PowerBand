@@ -58,6 +58,10 @@ public interface Sintetizador {
 
     public void liberarTodasLasNotas();
 
+    public default boolean tieneVoz(String voiceId) {
+        return true;
+    }
+
     public default void validarAccion(
             TipoAccion recibida, TipoAccion esperada, String sintetizador) {
         if (recibida != esperada) {

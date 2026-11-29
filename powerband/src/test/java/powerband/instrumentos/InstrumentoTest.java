@@ -211,6 +211,30 @@ class InstrumentoTest {
         assertTrue(instrumento.asignarSintetizador(sintetizador));
     }
 
+    @Test
+    void restablecerAFabricaLiberaYLimpiaElSintetizador() {
+        SintetizadorDePrueba sintetizador = new SintetizadorDePrueba();
+        InstrumentoDePrueba instrumento =
+                new InstrumentoDePrueba(sintetizador);
+
+        instrumento.restablecerAFabrica();
+
+        assertFalse(instrumento.tieneSintetizador());
+        assertEquals(1, sintetizador.liberaciones);
+    }
+
+    @Test
+    void vozInexistenteNoActualizaNiFinaliza() {
+        SintetizadorDePrueba sintetizador = new SintetizadorDePrueba();
+        sintetizador.vocesActivas = false;
+        InstrumentoDePrueba instrumento =
+                new InstrumentoDePrueba(sintetizador);
+
+        assertFalse(instrumento.actualizarNota(
+                "voz-inexistente", new ParametrosNota(62)));
+        assertFalse(instrumento.finalizarNota("voz-inexistente"));
+    }
+
     private static final class InstrumentoDePrueba extends Instrumento {
 
         private InstrumentoDePrueba(Sintetizador sintetizador) {
@@ -228,6 +252,8 @@ class InstrumentoTest {
         private TipoAccion tipoAccion;
         private double[] parametros;
         private int ejecuciones;
+        private int liberaciones;
+        private boolean vocesActivas = true;
 
         @Override
         public IdSintetizador id() {
@@ -243,6 +269,12 @@ class InstrumentoTest {
 
         @Override
         public void liberarTodasLasNotas() {
+            liberaciones++;
+        }
+
+        @Override
+        public boolean tieneVoz(String voiceId) {
+            return vocesActivas;
         }
     }
 }

@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EntradaTest {
@@ -210,7 +211,29 @@ class EntradaTest {
         tableta.close();                
     }
 
-    private static final class EntradaDePrueba extends Entrada {
+    @Test
+    void restablecerAFabricaDetieneYLimpiaLaEntrada() {
+        AtomicInteger recursos = new AtomicInteger();
+        EntradaDePrueba entrada = new EntradaDePrueba(
+                "prueba",
+                new AtomicInteger(),
+                new CountDownLatch(0)) {
+            @Override
+            protected void liberarRecursosEspecificos() {
+                super.liberarRecursosEspecificos();
+                recursos.incrementAndGet();
+            }
+        };
+
+        entrada.iniciar();
+        entrada.restablecerAFabrica();
+
+        assertFalse(entrada.estaActiva());
+        assertNull(entrada.dispositivoSeleccionado());
+        assertTrue(recursos.get() >= 1);
+    }
+
+    private static class EntradaDePrueba extends Entrada {
 
         private final CountDownLatch inicio;
         private final CountDownLatch finalizacion = new CountDownLatch(1);
