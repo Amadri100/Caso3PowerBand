@@ -38,4 +38,4 @@ updated: 2026-11-23
 - [x] T-379 | Constantes de notas con nombres representativos y integracion | status: done | deps: T-360
 - [x] T-380 | Entrada del microfono | status: done | deps: T-358, T-359, T-360
 - [x] T-381 | Instrumento del microfono | status: done | deps: T-358, T-359, T-360, T-380
-- [ ] T-390 | Instrumento tableta | status: in-progress | deps: T-358, T-359, T-360s
+- [ ] T-390 | Plan Instrumento tableta | status: in-progress | deps: T-358, T-359, T-360s
