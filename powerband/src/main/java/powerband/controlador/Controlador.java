@@ -252,21 +252,8 @@ public final class Controlador implements FachadaControlador {
     }
 
     @Override
-    public Map<String, List<IdSintetizador>>
-            sintetizadoresPorInstrumento() {
-        return dispositivos.sintetizadoresPorInstrumento();
-    }
-
-    @Override
     public Map<String, IdSintetizador> sintetizadorPorInstrumento() {
         return dispositivos.sintetizadorPorInstrumento();
-    }
-
-    @Override
-    public boolean reemplazarSintetizadores(
-            String instrumentoId,
-            List<IdSintetizador> sintetizadorIds) {
-        return dispositivos.reemplazarSintetizadores(instrumentoId, sintetizadorIds);
     }
 
     @Override

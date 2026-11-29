@@ -21,16 +21,6 @@ public final class BajoSintetizador implements Sintetizador {
     }
 
     @Override
-    public void ejecutarPuntual(double... parametros) {
-        validarCantidad(parametros, 2, 2, "bajo");
-
-        int nota = notaMidi(parametros[0], "bajo");
-        int duracion = duracionMs(parametros[1], "bajo");
-        enviar("enviar la nota de bajo",
-                () -> bandClient.playBass(nota, duracion));
-    }
-
-    @Override
     public void ejecutarPuntual(ParametrosNota parametros) {
         Objects.requireNonNull(parametros, "parametros");
         if (parametros.duracionMs() == null) {
@@ -44,15 +34,6 @@ public final class BajoSintetizador implements Sintetizador {
     }
 
     @Override
-    public void iniciar(String voiceId, double... parametros) {
-        validarIdentificadorVoz(voiceId);
-        validarCantidad(parametros, 1, 1, "bajo");
-        int nota = notaMidi(parametros[0], "bajo");
-        enviar("iniciar la nota sostenida de bajo",
-                () -> bandClient.startBass(voiceId, nota, 0.5f));
-    }
-
-    @Override
     public void iniciar(String voiceId, ParametrosNota parametros) {
         validarIdentificadorVoz(voiceId);
         Objects.requireNonNull(parametros, "parametros");
@@ -63,14 +44,6 @@ public final class BajoSintetizador implements Sintetizador {
                         (float) parametros.amplitud()));
     }
 
-    @Override
-    public void actualizar(String voiceId, double... parametros) {
-        validarIdentificadorVoz(voiceId);
-        validarCantidad(parametros, 1, 1, "bajo");
-        int nota = notaMidi(parametros[0], "bajo");
-        enviar("actualizar la nota de bajo",
-                () -> bandClient.setBassNote(voiceId, nota));
-    }
 
     @Override
     public void actualizar(String voiceId, ParametrosNota parametros) {
@@ -85,7 +58,7 @@ public final class BajoSintetizador implements Sintetizador {
     }
 
     @Override
-    public void finalizar(String voiceId, double... parametros) {
+    public void finalizar(String voiceId) {
         validarIdentificadorVoz(voiceId);
         enviar("finalizar la nota de bajo",
                 () -> bandClient.stopBass(voiceId));

@@ -1,6 +1,5 @@
 package powerband.instrumentos;
 
-import java.util.List;
 import java.util.Objects;
 
 import powerband.comandos.BusComandos;
@@ -9,8 +8,6 @@ import powerband.comandos.ComandoActualizacion;
 import powerband.comandos.ComandoFinalizacion;
 import powerband.comandos.ComandoInicio;
 import powerband.comandos.ComandoPuntual;
-import powerband.comandos.ComandoReconstruido;
-import powerband.comandos.TipoAccion;
 import powerband.logging.Log;
 import powerband.logging.LoggerPowerBand;
 import powerband.logging.OrigenLog;
@@ -56,10 +53,6 @@ public abstract class Instrumento {
         return sintetizador;
     }
 
-    public synchronized Sintetizador obtenerSintetizador() {
-        return sintetizador;
-    }
-
     public synchronized Sintetizador reemplazarSintetizador(
             Sintetizador nuevoSintetizador) {
         Sintetizador anterior = sintetizador;
@@ -68,10 +61,6 @@ public abstract class Instrumento {
             advertenciaSinSintetizador = false;
         }
         return anterior;
-    }
-
-    public void cambiarSintetizador(Sintetizador nuevoSintetizador) {
-        reemplazarSintetizador(nuevoSintetizador);
     }
 
     public synchronized void retirarSintetizador(
@@ -121,26 +110,6 @@ public abstract class Instrumento {
                     falloPrincipal);
             throw falloPrincipal;
         }
-    }
-
-    @Deprecated
-    public synchronized void agregarSintetizador(
-            Sintetizador nuevoSintetizador) {
-        reemplazarSintetizador(nuevoSintetizador);
-    }
-
-    @Deprecated
-    public synchronized void reemplazarSintetizadores(
-            List<? extends Sintetizador> nuevosSintetizadores) {
-        Objects.requireNonNull(nuevosSintetizadores, "nuevosSintetizadores");
-        sintetizador = nuevosSintetizadores.isEmpty()
-                ? null
-                : nuevosSintetizadores.get(0);
-    }
-
-    @Deprecated
-    public synchronized List<Sintetizador> sintetizadores() {
-        return sintetizador == null ? List.of() : List.of(sintetizador);
     }
 
     public BusComandos busComandos() {
@@ -254,19 +223,6 @@ public abstract class Instrumento {
             advertenciaSinSintetizador = true;
         }
         return false;
-    }
-
-    public void enviarAccion(TipoAccion tipoAccion, double... parametros) {
-        if (!comprobarSintetizador()) {
-            return;
-        }
-        Comando comando = new ComandoReconstruido(
-                sintetizador(), tipoAccion, parametros);
-        enviarComando(comando);
-    }
-
-    public void ejecutarAccion(TipoAccion tipoAccion, double... parametros) {
-        enviarAccion(tipoAccion, parametros);
     }
 
     public void enviarComando(Comando comando) {

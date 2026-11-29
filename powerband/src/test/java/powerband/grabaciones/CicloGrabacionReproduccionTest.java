@@ -24,6 +24,7 @@ import powerband.instrumentos.Microfono;
 import powerband.logging.LoggerPowerBand;
 import powerband.sintetizadores.IdSintetizador;
 import powerband.sintetizadores.Sintetizador;
+import powerband.sintetizadores.ParametrosNota;
 import powerband.util.Constantes;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -186,7 +187,17 @@ class CicloGrabacionReproduccionTest {
         return new Comando() {
             @Override
             public void ejecutar() {
-                destino.ejecutar(tipoAccion, parametros());
+                switch (tipoAccion) {
+                    case PUNTUAL -> destino.ejecutarPuntual(
+                            ParametrosNota.desdeParametrosPuntuales(parametros()));
+                    case INICIO -> destino.iniciar(
+                            "test",
+                            ParametrosNota.desdeParametrosSostenidos(parametros()));
+                    case ACTUALIZACION -> destino.actualizar(
+                            "test",
+                            ParametrosNota.desdeParametrosSostenidos(parametros()));
+                    case FINALIZACION -> destino.finalizar("test");
+                }
             }
 
             @Override
@@ -221,8 +232,7 @@ class CicloGrabacionReproduccionTest {
         }
 
         @Override
-        public void ejecutar(TipoAccion tipoAccion,
-                double... parametros) {
+        public void ejecutarPuntual(ParametrosNota parametros) {
         }
 
         @Override

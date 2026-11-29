@@ -5,6 +5,7 @@ import java.util.List;
 
 import powerband.comandos.TipoAccion;
 import powerband.sintetizadores.IdSintetizador;
+import powerband.sintetizadores.ParametrosNota;
 import powerband.sintetizadores.Sintetizador;
 
 final class SintetizadorFalso implements Sintetizador {
@@ -27,20 +28,22 @@ final class SintetizadorFalso implements Sintetizador {
     }
 
     @Override
-    public void ejecutar(TipoAccion tipoAccion, double... parametros) {
+    public void ejecutarPuntual(ParametrosNota parametros) {
         if (falloEjecucion != null) {
             throw falloEjecucion;
         }
-        if (tipoAccion == TipoAccion.PUNTUAL && falloPuntual != null) {
+        if (falloPuntual != null) {
             throw falloPuntual;
         }
+        TipoAccion tipoAccion = TipoAccion.PUNTUAL;
+        double[] parametrosArray = parametros.parametrosPuntuales();
         if (tipoAccion == TipoAccion.FINALIZACION
                 && falloFinalizacion != null) {
             throw falloFinalizacion;
         }
         accionesEjecutadas.add(tipoAccion);
-        parametrosPorEjecucion.add(parametros.clone());
-        parametrosEjecutados.add(parametros[0]);
+        parametrosPorEjecucion.add(parametrosArray.clone());
+        parametrosEjecutados.add(parametrosArray[0]);
     }
 
     @Override

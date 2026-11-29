@@ -4,3 +4,7 @@
 2026-11-28T17:15:34.600259200Z [error] Excepcion no capturada: IllegalStateException: fallo simulado
 2026-11-28T17:17:24.495131900Z [error] Excepcion no capturada: IllegalStateException: fallo simulado
 2026-11-28T17:19:15.190032400Z [error] Excepcion no capturada: IllegalStateException: fallo simulado
+2026-11-29T02:24:21.324513400Z [error] Excepcion no capturada: IllegalStateException: fallo simulado
+2026-11-29T02:24:37.220613600Z [error] Fallo al cerrar PowerBand mediante el controlador: java.lang.IllegalStateException: fallo al desconectar
+2026-11-29T02:31:12.561796100Z [error] Excepcion no capturada: IllegalStateException: fallo simulado
+2026-11-29T02:31:27.654138600Z [error] Fallo al cerrar PowerBand mediante el controlador: java.lang.IllegalStateException: fallo al desconectar

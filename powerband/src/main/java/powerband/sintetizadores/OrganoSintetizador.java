@@ -39,11 +39,6 @@ public final class OrganoSintetizador implements Sintetizador {
     }
 
     @Override
-    public synchronized void ejecutarPuntual(double... parametros) {
-        iniciarNotaPuntual(parametros);
-    }
-
-    @Override
     public synchronized void ejecutarPuntual(
             ParametrosNota parametros) {
         Objects.requireNonNull(parametros, "parametros");
@@ -55,46 +50,6 @@ public final class OrganoSintetizador implements Sintetizador {
                 parametros.notaMidi(),
                 parametros.duracionMs()
         });
-    }
-
-    @Override
-    public synchronized void iniciar(String voiceId,
-                                     double... parametros) {
-        validarIdentificadorVoz(voiceId);
-        boolean personalizada = parametros != null
-                && parametros.length == 1 + 2
-                        * Constantes.CANTIDAD_PARCIALES_ORGANO;
-        if (!personalizada && (parametros == null
-                || parametros.length != 1)) {
-            rechazar("El inicio del organo requiere una nota y, "
-                    + "opcionalmente, tres razones y tres amplitudes");
-        }
-        int nota = notaMidi(parametros[0], "organo");
-        float[] razones = new float[] {
-                (float) Constantes.RAZON_ORGANO_1,
-                (float) Constantes.RAZON_ORGANO_2,
-                (float) Constantes.RAZON_ORGANO_3
-        };
-        float[] amplitudes = new float[] {
-                (float) Constantes.AMPLITUD_ORGANO_1,
-                (float) Constantes.AMPLITUD_ORGANO_2,
-                (float) Constantes.AMPLITUD_ORGANO_3
-        };
-        if (personalizada) {
-            for (int indice = 0;
-                    indice < Constantes.CANTIDAD_PARCIALES_ORGANO;
-                    indice++) {
-                razones[indice] = razonParcial(
-                        parametros[indice + 1], indice + 1);
-                amplitudes[indice] = amplitudParcial(
-                        parametros[indice + 1
-                                + Constantes.CANTIDAD_PARCIALES_ORGANO],
-                        indice + 1);
-            }
-        }
-        enviar("iniciar la nota sostenida del organo",
-                () -> bandClient.startOrgan(
-                        voiceId, nota, razones, amplitudes));
     }
 
     @Override
@@ -121,16 +76,6 @@ public final class OrganoSintetizador implements Sintetizador {
     }
 
     @Override
-    public synchronized void actualizar(String voiceId,
-                                        double... parametros) {
-        validarIdentificadorVoz(voiceId);
-        validarCantidad(parametros, 1, 1, "organo");
-        int notaNueva = notaMidi(parametros[0], "organo");
-        enviar("actualizar la nota del organo",
-                () -> bandClient.setOrganNote(voiceId, notaNueva));
-    }
-
-    @Override
     public synchronized void actualizar(
             String voiceId, ParametrosNota parametros) {
         validarIdentificadorVoz(voiceId);
@@ -144,8 +89,7 @@ public final class OrganoSintetizador implements Sintetizador {
     }
 
     @Override
-    public synchronized void finalizar(String voiceId,
-                                       double... parametros) {
+    public synchronized void finalizar(String voiceId) {
         validarIdentificadorVoz(voiceId);
         enviar("finalizar la nota del organo",
                 () -> bandClient.stopOrgan(voiceId));

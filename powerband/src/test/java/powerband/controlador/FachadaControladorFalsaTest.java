@@ -173,21 +173,12 @@ class FachadaControladorFalsaTest {
                 IdSintetizador.BAJO,
                 IdSintetizador.ORGANO),
                 fachada.listarSintetizadores());
-        assertTrue(fachada.reemplazarSintetizadores(
-                "control",
-                List.of(IdSintetizador.PIANO,
-                        IdSintetizador.BAJO)));
-        assertEquals(
-                List.of(IdSintetizador.PIANO,
-                        IdSintetizador.BAJO),
-                fachada.sintetizadoresPorInstrumento().get("control"));
-        assertFalse(fachada.reemplazarSintetizadores(
-                "instrumento-inexistente",
-                List.of(IdSintetizador.PIANO)));
-        assertTrue(fachada.reemplazarSintetizadores(
-                "control", List.of()));
-        assertEquals(List.of(),
-                fachada.sintetizadoresPorInstrumento().get("control"));
+        assertTrue(fachada.asignarSintetizador(
+                "control", IdSintetizador.PIANO));
+        assertEquals(IdSintetizador.PIANO,
+                fachada.sintetizadorPorInstrumento().get("control"));
+        assertFalse(fachada.asignarSintetizador(
+                "instrumento-inexistente", IdSintetizador.PIANO));
     }
 
     @Test

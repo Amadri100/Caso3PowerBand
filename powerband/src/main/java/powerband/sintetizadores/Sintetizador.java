@@ -2,7 +2,6 @@ package powerband.sintetizadores;
 
 import java.io.IOException;
 
-import powerband.comandos.TipoAccion;
 import powerband.excepciones.FalloTransporteException;
 import powerband.logging.Log;
 import powerband.logging.LoggerPowerBand;
@@ -17,56 +16,22 @@ public interface Sintetizador {
         return null;
     }
 
-    public default void ejecutarPuntual(double... parametros) {
-        ejecutar(TipoAccion.PUNTUAL, parametros);
-    }
-
     public default void ejecutarPuntual(ParametrosNota parametros) {
-        ejecutarPuntual(parametros.parametrosPuntuales());
     }
 
-    public default void iniciar(String voiceId, double... parametros) {
-        ejecutar(TipoAccion.INICIO, parametros);
+    public default void iniciar(String voiceId, ParametrosNota parametros) {
     }
 
-    public default void iniciar(
-            String voiceId, ParametrosNota parametros) {
-        iniciar(voiceId, parametros.parametrosSostenidos());
+    public default void actualizar(String voiceId, ParametrosNota parametros) {
     }
 
-    public default void actualizar(String voiceId, double... parametros) {
-        ejecutar(TipoAccion.ACTUALIZACION, parametros);
-    }
-
-    public default void actualizar(
-            String voiceId, ParametrosNota parametros) {
-        actualizar(voiceId, parametros.parametrosSostenidos());
-    }
-
-    public default void finalizar(String voiceId, double... parametros) {
-        ejecutar(TipoAccion.FINALIZACION, parametros);
-    }
-
-    public default void ejecutar(TipoAccion tipoAccion, double... parametros) {
-        switch (tipoAccion) {
-            case PUNTUAL -> ejecutarPuntual(parametros);
-            case INICIO -> iniciar("inicio", parametros);
-            case ACTUALIZACION -> actualizar("actualizacion", parametros);
-            case FINALIZACION -> finalizar("finalizacion", parametros);
-        }
+    public default void finalizar(String voiceId) {
     }
 
     public void liberarTodasLasNotas();
 
     public default boolean tieneVoz(String voiceId) {
         return true;
-    }
-
-    public default void validarAccion(
-            TipoAccion recibida, TipoAccion esperada, String sintetizador) {
-        if (recibida != esperada) {
-            rechazar(sintetizador + " no admite la accion " + recibida);
-        }
     }
 
     public default void validarCantidad(

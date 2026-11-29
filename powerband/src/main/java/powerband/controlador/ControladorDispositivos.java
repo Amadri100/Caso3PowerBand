@@ -385,36 +385,11 @@ final class ControladorDispositivos {
         }
     }
 
-    protected Map<String, List<IdSintetizador>> sintetizadoresPorInstrumento() {
-        synchronized (bloqueoAsignaciones) {
-            Map<String, List<IdSintetizador>> copia = new LinkedHashMap<>();
-            for (Map.Entry<String, IdSintetizador> asignacion
-                    : asignacionesSintetizador.entrySet()) {
-                copia.put(asignacion.getKey(),
-                        List.of(asignacion.getValue()));
-            }
-            return Collections.unmodifiableMap(copia);
-        }
-    }
-
     protected Map<String, IdSintetizador> sintetizadorPorInstrumento() {
         synchronized (bloqueoAsignaciones) {
             return Collections.unmodifiableMap(
                     new LinkedHashMap<>(asignacionesSintetizador));
         }
-    }
-
-    boolean reemplazarSintetizadores(
-            String instrumentoId, List<IdSintetizador> sintetizadorIds) {
-        Objects.requireNonNull(sintetizadorIds, "sintetizadorIds");
-        if (sintetizadorIds.size() > 1) {
-            return asignacionInvalida(
-                    "Un instrumento solo puede tener un sintetizador");
-        }
-        if (sintetizadorIds.isEmpty()) {
-            return asignarSintetizador(instrumentoId, null);
-        }
-        return asignarSintetizador(instrumentoId, sintetizadorIds.get(0));
     }
 
     boolean asignarSintetizador(
@@ -558,7 +533,7 @@ final class ControladorDispositivos {
                 bandClient = null;
                 for (Instrumento instrumento : instrumentos.values()) {
                     try {
-                        instrumento.reemplazarSintetizadores(List.of());
+                        instrumento.retirarSintetizador();
                     } catch (RuntimeException excepcion) {
                         fallo = FallosControlador.agregar(
                                 fallo, "No se pudo liberar un sintetizador asignado", excepcion);

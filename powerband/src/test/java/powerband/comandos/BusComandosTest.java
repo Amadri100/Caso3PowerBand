@@ -134,7 +134,18 @@ class BusComandosTest {
 
         @Override
         public void ejecutar() {
-            destino.ejecutar(tipoAccion, parametros());
+            switch (tipoAccion) {
+                case PUNTUAL -> destino.ejecutarPuntual(
+                        powerband.sintetizadores.ParametrosNota
+                                .desdeParametrosPuntuales(parametros()));
+                case INICIO -> destino.iniciar(
+                        "test", powerband.sintetizadores.ParametrosNota
+                                .desdeParametrosSostenidos(parametros()));
+                case ACTUALIZACION -> destino.actualizar(
+                        "test", powerband.sintetizadores.ParametrosNota
+                                .desdeParametrosSostenidos(parametros()));
+                case FINALIZACION -> destino.finalizar("test");
+            }
         }
 
         @Override
@@ -164,9 +175,18 @@ class BusComandosTest {
         }
 
         @Override
-        public void ejecutar(TipoAccion tipoAccion, double... parametros) {
-            this.tipoAccion = tipoAccion;
-            this.parametros = parametros.clone();
+        public void ejecutarPuntual(
+                powerband.sintetizadores.ParametrosNota parametros) {
+            tipoAccion = TipoAccion.PUNTUAL;
+            this.parametros = parametros.parametrosPuntuales();
+        }
+
+        @Override
+        public void iniciar(
+                String voiceId,
+                powerband.sintetizadores.ParametrosNota parametros) {
+            tipoAccion = TipoAccion.INICIO;
+            this.parametros = parametros.parametrosSostenidos();
         }
 
         @Override

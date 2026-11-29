@@ -25,13 +25,13 @@ class FabricaComandosGrabadosTest {
                 });
         ComandoGrabado grabado = new ComandoGrabado(
                 250, IdSintetizador.ORGANO, TipoAccion.ACTUALIZACION,
-                new double[] {60.5, 0.25, 0.75});
+                new double[] {60.0, 0.25});
 
         Comando comando = fabrica.reconstruir(grabado);
 
         assertSame(destino, comando.destino());
         assertEquals(TipoAccion.ACTUALIZACION, comando.tipoAccion());
-        assertArrayEquals(new double[] {60.5, 0.25, 0.75},
+        assertArrayEquals(new double[] {60.0, 0.25},
                 comando.parametros());
     }
 
@@ -50,7 +50,7 @@ class FabricaComandosGrabadosTest {
 
         assertEquals(1, destino.cantidadEjecuciones);
         assertEquals(TipoAccion.PUNTUAL, destino.ultimaAccion);
-        assertArrayEquals(new double[] {48.0, 900.0},
+        assertArrayEquals(new double[] {48.0, 900.0, 1.0},
                 destino.ultimosParametros);
         assertArrayEquals(new double[] {48.0, 900.0},
                 comando.parametros());
@@ -111,7 +111,8 @@ class FabricaComandosGrabadosTest {
 
     private static ComandoGrabado comando(IdSintetizador idSintetizador) {
         return new ComandoGrabado(
-                0, idSintetizador, TipoAccion.PUNTUAL, new double[] {60.0});
+                0, idSintetizador, TipoAccion.PUNTUAL,
+                new double[] {60.0, 500.0});
     }
 
     private static final class SintetizadorFalso implements Sintetizador {
@@ -132,15 +133,13 @@ class FabricaComandosGrabadosTest {
         }
 
         @Override
-        public void ejecutar(TipoAccion tipoAccion, double... parametros) {
+        public void ejecutarPuntual(
+                powerband.sintetizadores.ParametrosNota parametros) {
             cantidadEjecuciones++;
-            ultimaAccion = tipoAccion;
-            ultimosParametros = parametros.clone();
+            ultimaAccion = TipoAccion.PUNTUAL;
+            ultimosParametros = parametros.parametrosPuntuales();
             if (falloEjecucion != null) {
                 throw falloEjecucion;
-            }
-            if (parametros.length > 0) {
-                parametros[0] = -1.0;
             }
         }
 

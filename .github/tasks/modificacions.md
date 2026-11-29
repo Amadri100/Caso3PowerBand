@@ -25,7 +25,7 @@ updated: 2026-11-23
 - [x] T-360 | Sistema base de instrumentos y dispositivos | status: done | deps: T-358, T-359
 - [x] T-361 | Nuevo contrato de instrumentos | status: done | deps: T-360
 - [x] T-362 | Manejo de errores en entradas e instrumentos | status: done | deps: T-361
-- [ ] T-362 | Limpieza de metodos | status: Todo | deps: T-358, T-360
-- [ ] T-370 | Instrumento control | status: in-progress | deps: T-358, T-359, T-360s
+- [x] T-363 | Plan de implementacion de limpieza de metodos | status: done | deps: T-358, T-360
+- [ ] T-370 | Plan Instrumento control | status: in-progress | deps: T-358, T-359, T-360s
 - [ ] T-380 | Instrumento microfono | status: in-progress | deps: T-358, T-359, T-360s
 - [ ] T-390 | Instrumento tableta | status: in-progress | deps: T-358, T-359, T-360s

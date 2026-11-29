@@ -136,13 +136,8 @@ class EntradaTest {
         EntradaDePrueba entrada = new EntradaDePrueba("prueba");
         RuntimeException causa = new IllegalStateException("fallo de captura");
         AtomicReference<Throwable> causaRecibida = new AtomicReference<>();
-        AtomicInteger callbackFinal = new AtomicInteger();
-        entrada.registrarCallbackDesconexion(ignorada -> {
-            throw new IllegalStateException("fallo del callback");
-        });
         entrada.registrarObservadorDesconexion((origen, motivo, fallo) ->
                 causaRecibida.set(fallo));
-        entrada.registrarCallbackDesconexion((Runnable) callbackFinal::incrementAndGet);
         Path rutaInvalida = Files.createFile(carpetaTemporal.resolve("archivo"));
         LoggerPowerBand.cambiarPath(rutaInvalida);
         ByteArrayOutputStream salida = new ByteArrayOutputStream();
@@ -156,11 +151,9 @@ class EntradaTest {
         }
 
         assertSame(causa, causaRecibida.get());
-        assertEquals(1, callbackFinal.get());
         String errores = salida.toString(StandardCharsets.UTF_8);
         assertTrue(errores.contains("No se pudo escribir el log"));
         assertTrue(errores.contains("Desconexion de entrada prueba: simulada"));
-        assertTrue(errores.contains("fallo del callback"));
     }
 
     @Test

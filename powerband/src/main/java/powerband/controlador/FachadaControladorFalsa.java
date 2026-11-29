@@ -140,19 +140,6 @@ public final class FachadaControladorFalsa implements FachadaControlador {
     }
 
     @Override
-    public Map<String, List<IdSintetizador>>
-            sintetizadoresPorInstrumento() {
-        Map<String, List<IdSintetizador>> copia =
-                new LinkedHashMap<>();
-        for (Map.Entry<String, List<IdSintetizador>> asignacion
-                : asignacionesSintetizador.entrySet()) {
-            copia.put(asignacion.getKey(),
-                    List.copyOf(asignacion.getValue()));
-        }
-        return Collections.unmodifiableMap(copia);
-    }
-
-    @Override
     public Map<String, IdSintetizador> sintetizadorPorInstrumento() {
         Map<String, IdSintetizador> copia = new LinkedHashMap<>();
         for (Map.Entry<String, List<IdSintetizador>> asignacion
@@ -165,37 +152,6 @@ public final class FachadaControladorFalsa implements FachadaControlador {
         return Collections.unmodifiableMap(copia);
     }
 
-    @Override
-    public boolean reemplazarSintetizadores(
-            String instrumentoId,
-            List<IdSintetizador> sintetizadorIds) {
-        Objects.requireNonNull(
-                sintetizadorIds, "sintetizadorIds");
-        if (!INSTRUMENTOS_EJEMPLO.contains(instrumentoId)) {
-            notificarError(
-                    "El instrumento de ejemplo no existe",
-                    new IllegalArgumentException(
-                            "El instrumento de ejemplo no existe"));
-            return false;
-        }
-        for (IdSintetizador sintetizadorId : sintetizadorIds) {
-            if (sintetizadorId == null
-                    || !List.of(
-                            IdSintetizador.PIANO,
-                            IdSintetizador.BAJO,
-                            IdSintetizador.ORGANO)
-                            .contains(sintetizadorId)) {
-                notificarError(
-                        "El sintetizador de ejemplo no es válido",
-                        new IllegalArgumentException(
-                                "El sintetizador de ejemplo no es válido"));
-                return false;
-            }
-        }
-        asignacionesSintetizador.put(
-                instrumentoId, List.copyOf(sintetizadorIds));
-        return true;
-    }
 
     @Override
     public Map<String, Object> opcionesConfigurables() {

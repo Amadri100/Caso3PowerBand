@@ -144,34 +144,6 @@ public abstract class Entrada implements AutoCloseable {
         return activa;
     }
 
-    public boolean activa() {
-        return estaActiva();
-    }
-
-    public boolean estaIniciada() {
-        return estaActiva();
-    }
-
-    public void iniciarHilo() {
-        iniciar();
-    }
-
-    public void detenerHilo() {
-        detener();
-    }
-
-    public void cambiarCallbackDesconexion(Consumer<Entrada> callback) {
-        callbackDesconexion = callback;
-    }
-
-    public void registrarCallbackDesconexion(Consumer<Entrada> callback) {
-        cambiarCallbackDesconexion(callback);
-    }
-
-    public void registrarCallbackDesconexion(Runnable callback) {
-        callbackRunnable = callback;
-    }
-
     public void registrarObservadorDesconexion(
             ObservadorDesconexion observador) {
         observadorDesconexion = observador;
@@ -227,10 +199,6 @@ public abstract class Entrada implements AutoCloseable {
                                 + ": " + excepcion, OrigenLog.INPUT, excepcion));
             }
         }
-    }
-
-    public void notificarDesconexion(String motivo) {
-        desconectar(motivo);
     }
 
     public void rechazarValor(String descripcion, double valor,

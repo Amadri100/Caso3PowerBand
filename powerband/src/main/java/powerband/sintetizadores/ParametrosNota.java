@@ -51,13 +51,21 @@ public record ParametrosNota(
     public static ParametrosNota desdeParametrosPuntuales(
             double[] parametros) {
         Objects.requireNonNull(parametros, "parametros");
-        if (parametros.length < 2) {
+        if (parametros.length == 0) {
             throw new IllegalArgumentException(
-                    "Se requieren nota MIDI y duración");
+                    "Se requiere una nota MIDI");
         }
         int notaMidi = entero(parametros[0], "nota MIDI");
+        if (parametros.length < 2) {
+            return new ParametrosNota(
+                    notaMidi,
+                    Constantes.DURACION_NOTA_ENTRADA_MS,
+                    Constantes.AMPLITUD_GENERAL_DEFECTO);
+        }
         int duracionMs = entero(parametros[1], "duración");
-        double amplitud = Constantes.AMPLITUD_GENERAL_DEFECTO;
+        double amplitud = parametros.length >= 3
+                ? parametros[2]
+                : Constantes.AMPLITUD_GENERAL_DEFECTO;
         return new ParametrosNota(notaMidi, duracionMs, amplitud);
     }
 

@@ -18,7 +18,8 @@ final class ComandoFinalizacion implements Comando {
 
     @Override
     public void ejecutar() {
-        destino.ejecutar(TipoAccion.FINALIZACION, nota);
+        destino.finalizar(
+                "grabacion-" + Double.doubleToLongBits(nota));
     }
 
     @Override

@@ -432,20 +432,19 @@ class AsignacionesYGrabacionControladorTest {
 
         assertTrue(fixture.controlador().asignarSintetizador(
                 "microfono", IdSintetizador.PIANO));
-        assertEquals(List.of(fixture.piano()),
-                fixture.microfono().sintetizadores());
+        assertEquals(fixture.piano(),
+                fixture.microfono().sintetizador());
 
         assertFalse(fixture.controlador().asignarSintetizador(
                 "microfono", null));
-        assertFalse(fixture.controlador().reemplazarSintetizadores(
-                "microfono",
-                Arrays.asList(IdSintetizador.BAJO, null)));
+        assertFalse(fixture.controlador().asignarSintetizador(
+                "microfono", null));
 
-        assertEquals(List.of(IdSintetizador.PIANO),
-                fixture.controlador().sintetizadoresPorInstrumento()
+        assertEquals(IdSintetizador.PIANO,
+                fixture.controlador().sintetizadorPorInstrumento()
                         .get("microfono"));
-        assertEquals(List.of(fixture.piano()),
-                fixture.microfono().sintetizadores());
+        assertEquals(fixture.piano(),
+                fixture.microfono().sintetizador());
         assertEquals(2, errores.size());
         fixture.controlador().desconectar();
     }
@@ -764,8 +763,8 @@ class AsignacionesYGrabacionControladorTest {
         }
 
         @Override
-        public void ejecutar(
-                TipoAccion tipoAccion, double... parametros) {
+        public void ejecutarPuntual(
+                powerband.sintetizadores.ParametrosNota parametros) {
             ejecuciones.incrementAndGet();
             if (alEjecutar != null) {
                 alEjecutar.run();

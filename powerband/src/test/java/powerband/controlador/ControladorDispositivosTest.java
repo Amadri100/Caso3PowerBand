@@ -51,8 +51,8 @@ class ControladorDispositivosTest {
         assertNotNull(control.sintetizador());
         assertNotNull(microfono.sintetizador());
         assertNotNull(tableta.sintetizador());
-        assertEquals(List.of(powerband.sintetizadores.IdSintetizador.PIANO),
-                controlador.sintetizadoresPorInstrumento().get("control"));
+        assertEquals(powerband.sintetizadores.IdSintetizador.PIANO,
+                controlador.sintetizadorPorInstrumento().get("control"));
         controlador.liberar(null);
     }
 

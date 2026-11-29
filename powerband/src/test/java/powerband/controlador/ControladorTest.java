@@ -70,8 +70,8 @@ class ControladorTest {
         assertEquals(List.of("Sesion"), controlador.listarSesiones());
         assertEquals(true, controlador.asignarSintetizador(
                 "control", IdSintetizador.PIANO));
-        assertEquals(List.of(IdSintetizador.PIANO),
-                controlador.sintetizadoresPorInstrumento().get("control"));
+        assertEquals(IdSintetizador.PIANO,
+                controlador.sintetizadorPorInstrumento().get("control"));
         assertThrows(IllegalStateException.class, controlador::iniciarGrabacion);
         controlador.desconectar();
     }
@@ -94,24 +94,20 @@ class ControladorTest {
     }
 
     @Test
-    void asignaSintetizadoresSinExponerColeccionesMutables()
+    void asignaUnSintetizadorSinExponerColeccionesMutables()
             throws Exception {
         Controlador controlador = crearControlador();
 
-        assertEquals(true, controlador.reemplazarSintetizadores(
-                "microfono",
-                List.of(IdSintetizador.PIANO,
-                        IdSintetizador.BAJO)));
+        assertEquals(true, controlador.asignarSintetizador(
+                "microfono", IdSintetizador.PIANO));
 
-        Map<String, List<IdSintetizador>> asignaciones =
-                controlador.sintetizadoresPorInstrumento();
-        assertEquals(List.of(
-                IdSintetizador.PIANO,
-                IdSintetizador.BAJO),
+        Map<String, IdSintetizador> asignaciones =
+                controlador.sintetizadorPorInstrumento();
+        assertEquals(IdSintetizador.PIANO,
                 asignaciones.get("microfono"));
         assertThrows(UnsupportedOperationException.class,
                 () -> asignaciones.put(
-                        "tableta", List.of(IdSintetizador.ORGANO)));
+                        "tableta", IdSintetizador.ORGANO));
 
         Map<String, String> dispositivos =
                 controlador.dispositivoPorInstrumento();
@@ -216,8 +212,8 @@ class ControladorTest {
         }
 
         @Override
-        public void ejecutar(
-                TipoAccion tipoAccion, double... parametros) {
+        public void ejecutarPuntual(
+                powerband.sintetizadores.ParametrosNota parametros) {
         }
 
         @Override

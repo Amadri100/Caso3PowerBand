@@ -37,7 +37,7 @@ class ComandosTest {
         comando.ejecutar();
 
         assertEquals(TipoAccion.PUNTUAL, sintetizador.tipoAccion);
-        assertArrayEquals(new double[] {60.0, 500.0},
+        assertArrayEquals(new double[] {60.0, 500.0, 1.0},
                 sintetizador.parametros);
         double[] consultados = comando.parametros();
         consultados[0] = 2.0;
@@ -63,7 +63,7 @@ class ComandosTest {
         finalizacion.ejecutar();
         assertEquals(TipoAccion.FINALIZACION, sintetizador.tipoAccion);
         assertEquals("nota-1", inicio.identificador());
-        assertArrayEquals(new double[] {60.0}, sintetizador.parametros);
+        assertArrayEquals(new double[0], sintetizador.parametros);
         assertTrue(inicio.toString().contains("identificadorAccion=nota-1"));
         assertThrows(IllegalArgumentException.class,
                 () -> new ComandoInicio(sintetizador, " ", 60.0));
@@ -91,7 +91,8 @@ class ComandosTest {
             throws Exception {
         SintetizadorDePrueba sintetizador = new SintetizadorDePrueba();
 
-        new ComandoPuntual(sintetizador, 48.0, 0.75).ejecutar();
+        new ComandoPuntual(sintetizador,
+                new ParametrosNota(48, 500, 0.75)).ejecutar();
         new ComandoInicio(sintetizador, "nota-2", 60.0).ejecutar();
         new ComandoActualizacion(sintetizador, "nota-2", 62.0).ejecutar();
         new ComandoFinalizacion(sintetizador, "nota-2", 62.0).ejecutar();
@@ -118,9 +119,32 @@ class ComandosTest {
         }
 
         @Override
-        public void ejecutar(TipoAccion tipoAccion, double... parametros) {
-            this.tipoAccion = tipoAccion;
-            this.parametros = parametros.clone();
+        public void ejecutarPuntual(
+                powerband.sintetizadores.ParametrosNota parametros) {
+            tipoAccion = TipoAccion.PUNTUAL;
+            this.parametros = parametros.parametrosPuntuales();
+        }
+
+        @Override
+        public void iniciar(
+                String voiceId,
+                powerband.sintetizadores.ParametrosNota parametros) {
+            tipoAccion = TipoAccion.INICIO;
+            this.parametros = parametros.parametrosSostenidos();
+        }
+
+        @Override
+        public void actualizar(
+                String voiceId,
+                powerband.sintetizadores.ParametrosNota parametros) {
+            tipoAccion = TipoAccion.ACTUALIZACION;
+            this.parametros = parametros.parametrosSostenidos();
+        }
+
+        @Override
+        public void finalizar(String voiceId) {
+            tipoAccion = TipoAccion.FINALIZACION;
+            parametros = new double[0];
         }
 
         @Override

@@ -359,9 +359,8 @@ class FinalizadorGrabacionTest {
         }
 
         @Override
-        public void ejecutar(TipoAccion tipoAccion,
-                double... parametros) {
-        }
+        public void ejecutarPuntual(
+                powerband.sintetizadores.ParametrosNota parametros) {}
 
         @Override
         public void liberarTodasLasNotas() {
