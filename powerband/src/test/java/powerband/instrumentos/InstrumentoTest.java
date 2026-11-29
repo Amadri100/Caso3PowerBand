@@ -126,6 +126,48 @@ class InstrumentoTest {
     }
 
     @Test
+    void microfonoIniciaActualizaUnaVozYLimitaAmplitud() {
+        SintetizadorDePrueba sintetizador = new SintetizadorDePrueba();
+        Microfono microfono = new Microfono(sintetizador);
+
+        microfono.convertirFrecuencia(440.0, 0.4);
+        assertTrue(microfono.vozActiva());
+        assertEquals(1, sintetizador.inicios);
+
+        microfono.convertirFrecuencia(880.0, 1.5);
+        assertEquals(1, sintetizador.inicios);
+        assertEquals(1, sintetizador.actualizaciones);
+        assertEquals(81, sintetizador.notaActualizada);
+        assertEquals(1.0, sintetizador.amplitudActualizada, 0.0001);
+    }
+
+    @Test
+    void microfonoCancelaLaFinalizacionCuandoLlegaOtraFrecuencia() {
+        SintetizadorDePrueba sintetizador = new SintetizadorDePrueba();
+        Microfono microfono = new Microfono(sintetizador);
+
+        microfono.convertirFrecuencia(440.0, 0.8);
+        microfono.procesarSilencio();
+        microfono.convertirFrecuencia(441.0, 0.8);
+
+        assertTrue(microfono.vozActiva());
+        assertEquals(1, sintetizador.inicios);
+    }
+
+    @Test
+    void microfonoRestablecerFinalizaLaVoz() {
+        SintetizadorDePrueba sintetizador = new SintetizadorDePrueba();
+        Microfono microfono = new Microfono(sintetizador);
+
+        microfono.convertirFrecuencia(440.0, 0.8);
+        microfono.restablecerAFabrica();
+
+        assertFalse(microfono.vozActiva());
+        assertFalse(microfono.tieneSintetizador());
+        assertTrue(sintetizador.finalizaciones >= 1);
+    }
+
+    @Test
     void gatillosModificanAmplitudDentroDelRango() {
         SintetizadorDePrueba sintetizador = new SintetizadorDePrueba();
         Control control = new Control(sintetizador);
@@ -231,6 +273,12 @@ class InstrumentoTest {
 
         private int liberaciones;
         private int ejecucionesPuntuales;
+        private int inicios;
+        private int actualizaciones;
+        private int finalizaciones;
+        private int notaActualizada;
+        private double amplitudActualizada;
+        private boolean vozActiva;
 
         @Override
         public IdSintetizador id() {
@@ -245,6 +293,30 @@ class InstrumentoTest {
         @Override
         public void ejecutarPuntual(ParametrosNota parametros) {
             ejecucionesPuntuales++;
+        }
+
+        @Override
+        public void iniciar(String voiceId, ParametrosNota parametros) {
+            inicios++;
+            vozActiva = true;
+        }
+
+        @Override
+        public void actualizar(String voiceId, ParametrosNota parametros) {
+            actualizaciones++;
+            notaActualizada = parametros.notaMidi();
+            amplitudActualizada = parametros.amplitud();
+        }
+
+        @Override
+        public void finalizar(String voiceId) {
+            finalizaciones++;
+            vozActiva = false;
+        }
+
+        @Override
+        public boolean tieneVoz(String voiceId) {
+            return vozActiva;
         }
     }
 }

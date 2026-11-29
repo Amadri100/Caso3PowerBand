@@ -177,6 +177,17 @@ class EntradaTest {
     }
 
     @Test
+    void entradaMicrofonoLimitaAmplitudSinSuperarla() {
+        assertEquals(0.75,
+                EntradaMicrofono.normalizarAmplitud(0.4), 0.0001);
+        assertEquals(1.0,
+                EntradaMicrofono.normalizarAmplitud(1.5), 0.0001);
+        assertThrows(IllegalArgumentException.class,
+                () -> EntradaMicrofono.normalizarAmplitud(
+                        Double.NaN));
+    }
+
+    @Test
     void entradaMicrofonoRechazaYRegistraFrecuenciaFueraDeRango()
             throws Exception {
         EntradaMicrofono microfono = new EntradaMicrofono();

@@ -141,11 +141,11 @@ class CicloGrabacionReproduccionTest {
         microfono.convertirFrecuencia(440.0, 0.4);
         microfono.convertirFrecuencia(880.0, 0.8);
 
-        assertEquals(List.of(TipoAccion.PUNTUAL, TipoAccion.PUNTUAL),
+        assertEquals(List.of(TipoAccion.INICIO, TipoAccion.ACTUALIZACION),
                 sintetizador.accionesEjecutadas);
-        assertArrayEquals(new double[] {69.0, 300.0, 0.4},
+        assertArrayEquals(new double[] {69.0, 0.75},
                 sintetizador.parametrosPorEjecucion.get(0));
-        assertArrayEquals(new double[] {81.0, 300.0, 0.8},
+        assertArrayEquals(new double[] {81.0, 0.8},
                 sintetizador.parametrosPorEjecucion.get(1));
 
         new FinalizadorGrabacion(
@@ -171,11 +171,13 @@ class CicloGrabacionReproduccionTest {
         reproductor.reproducir(
                 cargador.abrir("SESIONINTEGRADA").orElseThrow());
 
-        assertEquals(List.of(TipoAccion.PUNTUAL, TipoAccion.PUNTUAL),
+        assertEquals(List.of(TipoAccion.INICIO,
+                        TipoAccion.ACTUALIZACION,
+                        TipoAccion.FINALIZACION),
                 sintetizador.accionesEjecutadas);
-        assertArrayEquals(new double[] {69.0, 300.0, 0.4},
+        assertArrayEquals(new double[] {69.0, 0.75},
                 sintetizador.parametrosPorEjecucion.get(0));
-        assertArrayEquals(new double[] {81.0, 300.0, 0.8},
+        assertArrayEquals(new double[] {81.0, 0.8},
                 sintetizador.parametrosPorEjecucion.get(1));
     }
 

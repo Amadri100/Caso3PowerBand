@@ -1,29 +1,56 @@
 package powerband.instrumentos;
 
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+
 import powerband.comandos.BusComandos;
 import powerband.comandos.Comando;
-import powerband.comandos.ComandoPuntual;
 import powerband.sintetizadores.Sintetizador;
 import powerband.sintetizadores.ParametrosNota;
 import powerband.util.Constantes;
 
 public class Microfono extends Instrumento {
 
+    private final ScheduledExecutorService temporizador;
+    private final boolean temporizadorPropio;
+    private volatile ScheduledFuture<?> finalizacionPendiente;
+    private volatile boolean vozActiva;
+
     public Microfono() {
-        super(Constantes.NOMBRE_MICROFONO);
+        this(null, new BusComandos());
     }
 
     public Microfono(Sintetizador sintetizador) {
-        super(Constantes.NOMBRE_MICROFONO, sintetizador);
+        this(sintetizador, new BusComandos());
     }
 
     public Microfono(Sintetizador sintetizador, BusComandos busComandos) {
         super(Constantes.NOMBRE_MICROFONO, sintetizador, busComandos);
+        this.temporizadorPropio = true;
+        this.temporizador = Executors.newSingleThreadScheduledExecutor(
+                tarea -> {
+                    Thread hilo = new Thread(tarea, "microfono-finalizacion");
+                    hilo.setDaemon(true);
+                    return hilo;
+                });
+    }
+
+    public Microfono(Sintetizador sintetizador, BusComandos busComandos,
+                     ScheduledExecutorService temporizador) {
+        super(Constantes.NOMBRE_MICROFONO, sintetizador, busComandos);
+        this.temporizadorPropio = false;
+        if (temporizador == null) {
+            throw new IllegalArgumentException(
+                    "El temporizador del microfono no puede ser nulo");
+        }
+        this.temporizador = temporizador;
     }
 
     public Comando convertirFrecuencia(double frecuenciaHz,
                                        double amplitud) {
-        validarAmplitud(amplitud);
+        double amplitudEfectiva = normalizarAmplitud(amplitud);
         double notaMidiDouble = frecuenciaAMidi(frecuenciaHz);
         long notaRedondeada = Math.round(notaMidiDouble);
         if (!Double.isFinite(notaMidiDouble)
@@ -39,14 +66,22 @@ public class Microfono extends Instrumento {
         if (!comprobarSintetizador()) {
             return null;
         }
+        cancelarFinalizacionPendiente();
         ParametrosNota parametros = new ParametrosNota(
-                notaMidi,
-                Constantes.DURACION_NOTA_ENTRADA_MS,
-                amplitud);
-        Sintetizador destino = sintetizador();
-        Comando comando = new ComandoPuntual(destino, parametros);
-        enviarComando(comando);
-        return comando;
+                notaMidi, null, amplitudEfectiva);
+        if (!vozActiva) {
+            if (iniciarNota(
+                    Constantes.VOICE_ID_MICROFONO, parametros)) {
+                vozActiva = true;
+            }
+            return null;
+        }
+        if (!notaActivaEsValida()) {
+            vozActiva = false;
+            return iniciarNuevaVoz(parametros);
+        }
+        actualizarNota(Constantes.VOICE_ID_MICROFONO, parametros);
+        return null;
     }
 
     public Comando procesarFrecuencia(double frecuenciaHz,
@@ -62,17 +97,80 @@ public class Microfono extends Instrumento {
         return 69.0 + Constantes.SEMITONOS_POR_OCTAVA * (
                 Math.log(frecuenciaHz
                         / Constantes.FRECUENCIA_AFINACION_HZ)
-                        / Math.log(2.0));
+                        / Math.log(2.0)); //ln
     }
 
-    private void validarAmplitud(double amplitud) {
-        if (!Double.isFinite(amplitud)
-                || amplitud < Constantes.AMPLITUD_MINIMA
-                || amplitud > Constantes.AMPLITUD_MAXIMA) {
+    public double normalizarAmplitud(double amplitud) {
+        if (!Double.isFinite(amplitud)) {
             IllegalArgumentException fallo = new IllegalArgumentException(
-                    "La amplitud del microfono debe estar entre 0 y 1");
+                            "La amplitud del microfono debe ser finita");
             registrarError("No se pudo convertir el evento del microfono", fallo);
             throw fallo;
+        }
+        double ajustada = Math.max(
+                        Constantes.AMPLITUD_MINIMA_MICROFONO,
+                        Math.min(Constantes.AMPLITUD_MAXIMA_MICROFONO,
+                                amplitud));
+        return Math.max(Constantes.AMPLITUD_MINIMA,
+                        Math.min(Constantes.AMPLITUD_MAXIMA, ajustada));
+    }
+
+    public void procesarSilencio() {
+        if (!vozActiva) {
+            return;
+        }
+        cancelarFinalizacionPendiente();
+        finalizacionPendiente = temporizador.schedule(
+                        () -> finalizarVozTrasEspera(),
+                        Constantes.TIEMPO_ESPERA_MICROFONO_MS,
+                        TimeUnit.MILLISECONDS);
+    }
+
+    public boolean vozActiva() {
+        return vozActiva;
+    }
+
+    public void finalizarVozTrasEspera() {
+        if (!vozActiva) {
+            return;
+        }
+        if (finalizarNota(Constantes.VOICE_ID_MICROFONO)) {
+            vozActiva = false;
+        }
+        finalizacionPendiente = null;
+    }
+
+    @Override
+    public void restablecerAFabrica() {
+        cancelarFinalizacionPendiente();
+        if (vozActiva) {
+            finalizarNota(Constantes.VOICE_ID_MICROFONO);
+        }
+        vozActiva = false;
+        if (temporizadorPropio) {
+            temporizador.shutdownNow();
+        }
+        super.restablecerAFabrica();
+    }
+
+    private Comando iniciarNuevaVoz(ParametrosNota parametros) {
+        if (iniciarNota(Constantes.VOICE_ID_MICROFONO, parametros)) {
+            vozActiva = true;
+        }
+        return null;
+    }
+
+    private boolean notaActivaEsValida() {
+        Sintetizador actual = sintetizador();
+        return actual != null
+                        && actual.tieneVoz(Constantes.VOICE_ID_MICROFONO);
+    }
+
+    private void cancelarFinalizacionPendiente() {
+        ScheduledFuture<?> pendiente = finalizacionPendiente;
+        if (pendiente != null) {
+            pendiente.cancel(false);
+            finalizacionPendiente = null;
         }
     }
 }

@@ -19,7 +19,6 @@ import javax.sound.sampled.Mixer;
 import javax.sound.sampled.TargetDataLine;
 
 import be.tarsos.dsp.AudioDispatcher;
-import be.tarsos.dsp.io.jvm.AudioDispatcherFactory;
 import be.tarsos.dsp.io.jvm.JVMAudioInputStream;
 import be.tarsos.dsp.pitch.PitchProcessor;
 
@@ -68,14 +67,31 @@ public class EntradaMicrofono extends Entrada {
         validarValor("frecuencia", frecuenciaHz,
                 Constantes.FRECUENCIA_MINIMA_HZ,
                 Constantes.FRECUENCIA_MAXIMA_HZ);
-        validarValor("amplitud", amplitud,
-                Constantes.AMPLITUD_MINIMA,
-                Constantes.AMPLITUD_MAXIMA);
-        if (receptor != null) {
-            receptor.accept(frecuenciaHz, amplitud);
-        } else if (microfono != null) {
-            microfono.convertirFrecuencia(frecuenciaHz, amplitud);
+        if (!Double.isFinite(amplitud)) {
+            rechazarValor("amplitud", amplitud,
+                    Constantes.AMPLITUD_MINIMA,
+                    Constantes.AMPLITUD_MAXIMA);
         }
+        double amplitudNormalizada = normalizarAmplitud(amplitud);
+        if (receptor != null) {
+            receptor.accept(frecuenciaHz, amplitudNormalizada);
+        } else if (microfono != null) {
+            microfono.convertirFrecuencia(
+                    frecuenciaHz, amplitudNormalizada);
+        }
+    }
+
+    public static double normalizarAmplitud(double amplitud) {
+        if (!Double.isFinite(amplitud)) {
+            throw new IllegalArgumentException(
+                    "La amplitud del microfono debe ser finita");
+        }
+        double ajustada = Math.max(
+                Constantes.AMPLITUD_MINIMA_MICROFONO,
+                Math.min(Constantes.AMPLITUD_MAXIMA_MICROFONO,
+                        amplitud));
+        return Math.max(Constantes.AMPLITUD_MINIMA,
+                Math.min(Constantes.AMPLITUD_MAXIMA, ajustada));
     }
 
     public static List<DispositivoEntrada> dispositivosCompatibles() {
@@ -110,8 +126,32 @@ public class EntradaMicrofono extends Entrada {
         if (id.isBlank()) {
             throw new IllegalArgumentException("El identificador del microfono no puede estar vacio");
         }
+        boolean reiniciar = estaActiva();
+        if (reiniciar) {
+            detener();
+        }
         dispositivoSeleccionado = id;
+        if (reiniciar) {
+            iniciar();
+        }
         return true;
+    }
+
+    @Override
+    public void desconectar(String motivo, Throwable causa) {
+        super.desconectar(motivo, causa);
+        limpiarDispositivoSeleccionado();
+        if (microfono != null) {
+            microfono.restablecerAFabrica();
+        }
+    }
+
+    @Override
+    public void restablecerAFabrica() {
+        super.restablecerAFabrica();
+        if (microfono != null) {
+            microfono.restablecerAFabrica();
+        }
     }
 
     @Override
@@ -172,10 +212,10 @@ public class EntradaMicrofono extends Entrada {
             try {
                 String seleccionado = dispositivoSeleccionado;
                 if (seleccionado == null) {
-                    actual = AudioDispatcherFactory.fromDefaultMicrophone(
-                            Constantes.TAMANO_BUFFER_AUDIO,
-                            Constantes.SUPERPOSICION_AUDIO);
+                    throw new IllegalStateException(
+                            "No hay un microfono seleccionado");
                 } else {
+                    // Solo info del asignado
                     Mixer.Info info = List.of(AudioSystem.getMixerInfo()).stream()
                             .filter(candidato -> identificador(candidato).equals(seleccionado))
                             .filter(candidato -> AudioSystem.getMixer(candidato)
@@ -204,7 +244,7 @@ public class EntradaMicrofono extends Entrada {
                         "No se pudo abrir el microfono seleccionado", excepcion);
             }
         }
-
+        //Procesa el audio
         PitchProcessor.PitchEstimationAlgorithm algoritmo =
                 PitchProcessor.PitchEstimationAlgorithm.FFT_YIN;
         actual.addAudioProcessor(new PitchProcessor(
@@ -214,11 +254,17 @@ public class EntradaMicrofono extends Entrada {
                 (resultado, evento) -> {
                     float frecuencia = resultado.getPitch();
                     if (frecuencia <= 0.0f || !resultado.isPitched()) {
+                        if (microfono != null) {
+                            microfono.procesarSilencio();
+                        }
                         return;
                     }
                     if (frecuencia > 0.0f) {
-                        procesarFrecuencia(frecuencia,
-                                Constantes.AMPLITUD_MAXIMA);
+                        // Optiene la amplitud en el momento especifico
+                        double rms = Math.max(
+                                Constantes.AMPLITUD_MINIMA,
+                                evento.getRMS());
+                        procesarFrecuencia(frecuencia, rms);
                     }
                 }));
         actual.run();

@@ -3,3 +3,13 @@
 2026-11-29T08:02:31.185244200Z [error] Componente de control desconocido: java.lang.IllegalArgumentException: Componente desconocido: control:componente:1
 2026-11-29T08:02:32.563926Z [comando] ComandoFinalizacion{destino=PIANO, tipoAccion=FINALIZACION, identificadorAccion=control:flechas, parametros=[60.0, 1.0]}
 2026-11-29T08:02:44.149223400Z [error] Fallo al cerrar PowerBand mediante el controlador: java.lang.IllegalStateException: fallo al desconectar
+2026-11-29T08:40:54.613441900Z [error] Excepcion no capturada: IllegalStateException: fallo simulado
+2026-11-29T08:40:57.083212400Z [info] El instrumento control no tiene sintetizador
+2026-11-29T08:40:57.085211800Z [error] Componente de control desconocido: java.lang.IllegalArgumentException: Componente desconocido: control:componente:1
+2026-11-29T08:40:58.598546700Z [comando] ComandoFinalizacion{destino=PIANO, tipoAccion=FINALIZACION, identificadorAccion=control:flechas, parametros=[60.0, 1.0]}
+2026-11-29T08:41:10.325621500Z [error] Fallo al cerrar PowerBand mediante el controlador: java.lang.IllegalStateException: fallo al desconectar
+2026-11-29T08:42:07.204300Z [error] Excepcion no capturada: IllegalStateException: fallo simulado
+2026-11-29T08:42:09.577784500Z [info] El instrumento control no tiene sintetizador
+2026-11-29T08:42:09.578783900Z [error] Componente de control desconocido: java.lang.IllegalArgumentException: Componente desconocido: control:componente:1
+2026-11-29T08:42:10.846760300Z [comando] ComandoFinalizacion{destino=PIANO, tipoAccion=FINALIZACION, identificadorAccion=control:flechas, parametros=[60.0, 1.0]}
+2026-11-29T08:42:22.408280200Z [error] Fallo al cerrar PowerBand mediante el controlador: java.lang.IllegalStateException: fallo al desconectar

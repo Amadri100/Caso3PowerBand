@@ -55,6 +55,13 @@ final class SintetizadorFalso implements Sintetizador {
     }
 
     @Override
+    public void actualizar(String voiceId, ParametrosNota parametros) {
+        accionesEjecutadas.add(TipoAccion.ACTUALIZACION);
+        parametrosPorEjecucion.add(parametros.parametrosSostenidos());
+        parametrosEjecutados.add((double) parametros.notaMidi());
+    }
+
+    @Override
     public void finalizar(String voiceId) {
         if (falloFinalizacion != null) {
             throw falloFinalizacion;

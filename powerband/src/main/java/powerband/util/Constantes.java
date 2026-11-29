@@ -86,6 +86,10 @@ public final class Constantes {
     public static final float FRECUENCIA_MUESTREO_AUDIO = 44100.0f;
     public static final int BITS_MUESTRA_AUDIO = 16;
     public static final int CANALES_AUDIO = 1;
+    public static final double AMPLITUD_MINIMA_MICROFONO = 0.75;
+    public static final double AMPLITUD_MAXIMA_MICROFONO = 1.25;
+    public static final int TIEMPO_ESPERA_MICROFONO_MS = 250;
+    public static final String VOICE_ID_MICROFONO = "microfono:voz-principal";
     public static final int INTERVALO_COMPROBACION_DISPOSITIVOS_SEGUNDOS = 2;
 
     public static final int[] SINTETIZADORES_INDICES = {1,2,3}; //Piano, bajo, organo
