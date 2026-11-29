@@ -10,12 +10,16 @@ import org.junit.jupiter.api.io.TempDir;
 
 import powerband.comandos.BusComandos;
 import powerband.comandos.Comando;
+import powerband.input.EventoControl;
+import powerband.input.TipoComponenteControl;
 import powerband.logging.LoggerPowerBand;
 import powerband.sintetizadores.IdSintetizador;
 import powerband.sintetizadores.ParametrosNota;
 import powerband.sintetizadores.Sintetizador;
+import powerband.util.Constantes;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -97,6 +101,83 @@ class InstrumentoTest {
                 false));
 
         assertFalse(control.botonesActivos("control:button0"));
+    }
+
+    @Test
+    void joystickIniciaActualizaYFinalizaUnaVoz() {
+        SintetizadorDePrueba sintetizador = new SintetizadorDePrueba();
+        Control control = new Control(sintetizador);
+        String voiceId = "control:x";
+
+        control.procesarEvento(new EventoControl(
+                "control:GAMEPAD:Mando", voiceId,
+                TipoComponenteControl.EJE, 0.5, false, true));
+        assertTrue(control.joystickActivo(voiceId));
+
+        control.procesarEvento(new EventoControl(
+                "control:GAMEPAD:Mando", voiceId,
+                TipoComponenteControl.EJE, 0.8, false, true));
+        assertTrue(control.joystickActivo(voiceId));
+
+        control.procesarEvento(new EventoControl(
+                "control:GAMEPAD:Mando", voiceId,
+                TipoComponenteControl.EJE, 0.0, false, false));
+        assertFalse(control.joystickActivo(voiceId));
+    }
+
+    @Test
+    void gatillosModificanAmplitudDentroDelRango() {
+        SintetizadorDePrueba sintetizador = new SintetizadorDePrueba();
+        Control control = new Control(sintetizador);
+
+        control.procesarEvento(new EventoControl(
+                "control:GAMEPAD:Mando", "control:rz",
+                TipoComponenteControl.GATILLO, 1.0, true, true));
+        assertTrue(control.amplitudActual() > 1.0
+                - Constantes.AMPLITUD_INCREMENTO_GATILLO_DERECHO);
+
+        control.procesarEvento(new EventoControl(
+                "control:GAMEPAD:Mando", "control:lz",
+                TipoComponenteControl.GATILLO, 1.0, true, true));
+        assertTrue(control.amplitudActual() >= 0.0);
+        assertTrue(control.amplitudActual() <= 1.0);
+    }
+
+    @Test
+    void ambosGatillosSeCombinanIndependientemente() {
+        SintetizadorDePrueba sintetizador = new SintetizadorDePrueba();
+        Control control = new Control(sintetizador);
+
+        control.procesarEvento(new EventoControl(
+                "control:GAMEPAD:Mando", "control:rz",
+                TipoComponenteControl.GATILLO, 1.0, true, true));
+        assertEquals(1.0, control.amplitudActual(), 0.0001);
+
+        control.procesarEvento(new EventoControl(
+                "control:GAMEPAD:Mando", "control:lz",
+                TipoComponenteControl.GATILLO, 1.0, true, true));
+        assertEquals(1.0, control.amplitudActual(), 0.0001);
+    }
+
+    @Test
+    void gatilloActualizaTodasLasNotasSostenidas() {
+        SintetizadorDePrueba sintetizador = new SintetizadorDePrueba();
+        Control control = new Control(sintetizador);
+
+        control.procesarEvento(new EventoControl(
+                "control:GAMEPAD:Mando", "control:button0",
+                TipoComponenteControl.BOTON, 1.0, true, false));
+        control.procesarEvento(new EventoControl(
+                "control:GAMEPAD:Mando", "control:x",
+                TipoComponenteControl.EJE, 0.5, false, true));
+
+        control.procesarEvento(new EventoControl(
+                "control:GAMEPAD:Mando", "control:rz",
+                TipoComponenteControl.GATILLO, 1.0, true, true));
+
+        assertEquals(1.0, control.amplitudActual(), 0.0001);
+        assertTrue(control.botonesActivos("control:button0"));
+        assertTrue(control.joystickActivo("control:x"));
     }
 
     private static final class InstrumentoDePrueba extends Instrumento {

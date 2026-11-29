@@ -68,6 +68,12 @@ public final class Constantes {
     public static final double FRECUENCIA_MAXIMA_HZ = 20000.0;
     public static final double PRESION_MINIMA = 0.0;
     public static final double PRESION_MAXIMA = 1.0;
+    public static final double ZONA_MUERTA_JOYSTICK = 0.10;
+    public static final double HISTERESIS_JOYSTICK = 0.03;
+    public static final int CANTIDAD_REGIONES_JOYSTICK = 12;
+    public static final int NOTAS_POR_REGION_JOYSTICK = 8;
+    public static final double AMPLITUD_INCREMENTO_GATILLO_DERECHO = 0.25;
+    public static final double AMPLITUD_DECREMENTO_GATILLO_IZQUIERDO = 0.25;
     public static final int TAMANO_BUFFER_AUDIO = 1024;
     public static final int SUPERPOSICION_AUDIO = 0;
     public static final float FRECUENCIA_MUESTREO_AUDIO = 44100.0f;
