@@ -5,6 +5,8 @@ import powerband.comandos.Comando;
 import powerband.comandos.ComandoPuntual;
 import powerband.sintetizadores.Sintetizador;
 import powerband.sintetizadores.ParametrosNota;
+import powerband.input.EventoControl;
+import powerband.input.TipoComponenteControl;
 import powerband.util.Constantes;
 
 public class Control extends Instrumento {
@@ -47,6 +49,21 @@ public class Control extends Instrumento {
 
     public Comando procesarEvento(double eje, double valor) {
         return convertirEvento(eje, valor);
+    }
+
+    public Comando procesarEvento(EventoControl evento) {
+        if (evento == null) {
+            throw new IllegalArgumentException(
+                    "El evento del control no puede ser nulo");
+        }
+        if (evento.tipo() == TipoComponenteControl.DESCONOCIDO) {
+            registrarError(
+                    "Componente de control desconocido",
+                    new IllegalArgumentException(
+                            "Componente desconocido: " + evento.componenteId()));
+            return null;
+        }
+        return null;
     }
 
     private static void validarValorNormalizado(

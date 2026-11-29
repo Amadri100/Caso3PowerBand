@@ -114,10 +114,6 @@ public class EntradaTableta extends Entrada {
         if (id.isBlank()) {
             throw new IllegalArgumentException("El identificador de la tableta no puede estar vacio");
         }
-        if (!dispositivosCompatibles().stream()
-                .anyMatch(dispositivo -> dispositivo.id().equals(id))) {
-            return false;
-        }
         dispositivoSeleccionado = id;
         return true;
     }

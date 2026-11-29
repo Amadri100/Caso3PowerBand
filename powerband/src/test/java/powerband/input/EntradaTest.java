@@ -205,6 +205,34 @@ class EntradaTest {
     }
 
     @Test
+    void eventoControlConservaIdentidadDeMandoYComponente() {
+        EventoControl evento = new EventoControl(
+                "control:GAMEPAD:Mando",
+                "control:button0",
+                TipoComponenteControl.BOTON,
+                1.0,
+                true,
+                false);
+
+        assertEquals("control:GAMEPAD:Mando",
+                evento.dispositivoId());
+        assertEquals("control:button0",
+                evento.componenteId());
+        assertTrue(evento.presionado());
+        assertFalse(evento.movimiento());
+    }
+
+    @Test
+    void restablecerControlNoUsaPrimerMandoDisponible() {
+        EntradaControl entrada = new EntradaControl();
+        entrada.seleccionarDispositivo("control:GAMEPAD:Mando");
+        entrada.restablecerAFabrica();
+
+        assertNull(entrada.dispositivoSeleccionado());
+        assertFalse(entrada.estaActiva());
+    }
+
+    @Test
     void restablecerAFabricaDetieneYLimpiaLaEntrada() {
         AtomicInteger recursos = new AtomicInteger();
         EntradaDePrueba entrada = new EntradaDePrueba(

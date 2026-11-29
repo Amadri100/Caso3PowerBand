@@ -128,10 +128,6 @@ public class EntradaControl extends Entrada {
             throw new IllegalArgumentException(
                     "El identificador del control no puede estar vacio");
         }
-        if (!dispositivosCompatibles().stream()
-                .anyMatch(dispositivo -> dispositivo.id().equals(nombre))) {
-            return false;
-        }
         nombreDispositivo = nombre;
         return true;
     }
@@ -143,6 +139,13 @@ public class EntradaControl extends Entrada {
 
     @Override
     public void limpiarDispositivoSeleccionado() {
+        nombreDispositivo = null;
+        dispositivo = null;
+    }
+
+    @Override
+    public void restablecerAFabrica() {
+        super.restablecerAFabrica();
         nombreDispositivo = null;
         dispositivo = null;
     }
@@ -196,17 +199,91 @@ public class EntradaControl extends Entrada {
         }
     }
 
+    public void procesarEvento(EventoControl evento) {
+        Objects.requireNonNull(evento, "evento");
+        if (control != null) {
+            control.procesarEvento(evento);
+        }
+    }
+
     protected void procesarEvento(Component[] componentes, Component componente, float valor) {
-        int indice = Arrays.asList(componentes).indexOf(componente);
-        if (indice < 0) {
+        if (componente == null) {
             throw new IllegalStateException("El evento pertenece a un componente desconocido");
         }
-        double eje = componentes.length == 1
-                ? 0.0 : (double) indice / (componentes.length - 1);
+        int indiceComponente = Arrays.asList(componentes).indexOf(componente);
+        if (indiceComponente < 0) {
+            throw new IllegalStateException(
+                    "El evento pertenece a un componente desconocido");
+        }
+        Component.Identifier identificadorComponente;
+        String componenteId;
+        try {
+            identificadorComponente = componente.getIdentifier();
+            componenteId = "control:" + identificadorComponente.getName();
+        } catch (UnsupportedOperationException | NullPointerException fallo) {
+            identificadorComponente = null;
+            componenteId = "control:componente:" + indiceComponente;
+        }
+        TipoComponenteControl tipo = tipoComponente(componente);
         double valorNormalizado = componente.isAnalog()
                 ? NormalizadorEntrada.normalizarCeroUno(valor, -1.0, 1.0)
                 : valor;
-        procesarEvento(eje, valorNormalizado);
+        double ejeNormalizado = componentes.length == 1
+                ? 0.0
+                : (double) indiceComponente / (componentes.length - 1);
+        procesarEvento(ejeNormalizado, valorNormalizado);
+        String dispositivoId = nombreDispositivo;
+        if (dispositivoId == null) {
+            dispositivoId = dispositivo == null
+                    ? identificadorDesconocido()
+                    : identificador(dispositivo);
+        }
+        boolean presionado = tipo == TipoComponenteControl.BOTON
+                && valor > 0.5f;
+        boolean movimiento = tipo == TipoComponenteControl.EJE
+                || tipo == TipoComponenteControl.GATILLO;
+        procesarEvento(new EventoControl(
+                dispositivoId,
+                componenteId,
+                tipo,
+                componente.isAnalog()
+                        ? NormalizadorEntrada.normalizar(valor, -1.0, 1.0, -1.0, 1.0)
+                        : (valor > 0.5f ? 1.0 : 0.0),
+                presionado,
+                movimiento));
+    }
+
+    private TipoComponenteControl tipoComponente(Component componente) {
+        Component.Identifier identificador;
+        try {
+            identificador = componente.getIdentifier();
+        } catch (UnsupportedOperationException | NullPointerException fallo) {
+            if (componente.isAnalog()) {
+                return TipoComponenteControl.EJE;
+            }
+            return TipoComponenteControl.DESCONOCIDO;
+        }
+        if (identificador instanceof Component.Identifier.Button) {
+            return TipoComponenteControl.BOTON;
+        }
+        if (identificador == Component.Identifier.Axis.X
+                || identificador == Component.Identifier.Axis.Y
+                || identificador == Component.Identifier.Axis.RX
+                || identificador == Component.Identifier.Axis.RY) {
+            return TipoComponenteControl.EJE;
+        }
+        if (identificador == Component.Identifier.Axis.Z
+                || identificador == Component.Identifier.Axis.RZ) {
+            return TipoComponenteControl.GATILLO;
+        }
+        if (identificador == Component.Identifier.Axis.POV) {
+            return TipoComponenteControl.SOMBRERO;
+        }
+        return TipoComponenteControl.DESCONOCIDO;
+    }
+
+    private static String identificadorDesconocido() {
+        return "control:desconocido";
     }
 
     @Override
@@ -242,6 +319,16 @@ public class EntradaControl extends Entrada {
 
     @Override
     protected void liberarRecursosEspecificos() {
+        Controller actual = dispositivo;
+        if (actual != null) {
+            synchronized (actual) {
+                EventQueue cola = actual.getEventQueue();
+                Event pendiente = new Event();
+                while (cola.getNextEvent(pendiente)) {
+                    // Descarta eventos pendientes al detener la entrada.
+                }
+            }
+        }
         dispositivo = null;
     }
 
@@ -252,16 +339,12 @@ public class EntradaControl extends Entrada {
         Controller encontrado = null;
         for (Controller controlador : controladores) {
             if (esDispositivoValido(controlador)
-                    && (nombreDispositivo == null
-                    || nombreDispositivo.equals(identificador(controlador))
-                    || nombreDispositivo.equals(controlador.getName()))) {
-                if (encontrado != null && nombreDispositivo != null) {
+                    && nombreDispositivo != null
+                    && nombreDispositivo.equals(identificador(controlador))) {
+                if (encontrado != null) {
                     throw new IllegalStateException("El control seleccionado es ambiguo");
                 }
                 encontrado = controlador;
-                if (nombreDispositivo == null) {
-                    break;
-                }
             }
         }
         return encontrado;

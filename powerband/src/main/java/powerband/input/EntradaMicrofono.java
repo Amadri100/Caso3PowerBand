@@ -110,10 +110,6 @@ public class EntradaMicrofono extends Entrada {
         if (id.isBlank()) {
             throw new IllegalArgumentException("El identificador del microfono no puede estar vacio");
         }
-        if (!dispositivosCompatibles().stream()
-                .anyMatch(dispositivo -> dispositivo.id().equals(id))) {
-            return false;
-        }
         dispositivoSeleccionado = id;
         return true;
     }

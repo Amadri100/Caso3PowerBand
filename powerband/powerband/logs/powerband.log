@@ -8,3 +8,9 @@
 2026-11-29T02:24:37.220613600Z [error] Fallo al cerrar PowerBand mediante el controlador: java.lang.IllegalStateException: fallo al desconectar
 2026-11-29T02:31:12.561796100Z [error] Excepcion no capturada: IllegalStateException: fallo simulado
 2026-11-29T02:31:27.654138600Z [error] Fallo al cerrar PowerBand mediante el controlador: java.lang.IllegalStateException: fallo al desconectar
+2026-11-29T05:31:40.201985800Z [error] Excepcion no capturada: IllegalStateException: fallo simulado
+2026-11-29T05:32:25.187323400Z [error] Excepcion no capturada: IllegalStateException: fallo simulado
+2026-11-29T05:32:59.033959400Z [error] Excepcion no capturada: IllegalStateException: fallo simulado
+2026-11-29T05:33:00.954314700Z [error] Componente de control desconocido: java.lang.IllegalArgumentException: Componente desconocido: control:componente:1
+2026-11-29T05:34:05.094008300Z [error] Excepcion no capturada: IllegalStateException: fallo simulado
+2026-11-29T05:34:07.066773100Z [error] Componente de control desconocido: java.lang.IllegalArgumentException: Componente desconocido: control:componente:1
