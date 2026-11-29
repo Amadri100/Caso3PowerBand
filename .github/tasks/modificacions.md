@@ -26,6 +26,14 @@ updated: 2026-11-23
 - [x] T-361 | Nuevo contrato de instrumentos | status: done | deps: T-360
 - [x] T-362 | Manejo de errores en entradas e instrumentos | status: done | deps: T-361
 - [x] T-363 | Plan de implementacion de limpieza de metodos | status: done | deps: T-358, T-360
-- [ ] T-370 | Plan Instrumento control | status: in-progress | deps: T-358, T-359, T-360s
+- [ ] T-370 | Plan Instrumento control | status: in-progress | deps: T-358, T-359, T-360, T-361, T-362, T-363
+- [ ] T-371 | Selección y ciclo de vida del mando | status: todo | deps: T-370
+- [ ] T-372 | Identificación estable de componentes | status: todo | deps: T-370
+- [ ] T-373 | Uso de la cola de eventos JInput | status: todo | deps: T-370, T-371, T-372
+- [ ] T-374 | Botones sostenidos del control | status: todo | deps: T-370, T-372
+- [ ] T-375 | Joysticks y regiones | status: todo | deps: T-370, T-372
+- [ ] T-376 | Gatillos y amplitud | status: todo | deps: T-370, T-372
+- [ ] T-377 | Botones superiores y presiones de sticks | status: todo | deps: T-370, T-372
+- [ ] T-378 | Flechas y control direccional | status: todo | deps: T-370, T-372
 - [ ] T-380 | Instrumento microfono | status: in-progress | deps: T-358, T-359, T-360s
 - [ ] T-390 | Instrumento tableta | status: in-progress | deps: T-358, T-359, T-360s
