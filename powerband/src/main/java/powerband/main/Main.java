@@ -13,6 +13,7 @@ import powerband.sintetizadores.BandClient;
 import powerband.ui.VentanaPrincipal;
 import powerband.util.Configuraciones;
 import powerband.util.Constantes;
+import powerband.util.ConstantesNotas;
 
 public class Main {
 
@@ -70,31 +71,35 @@ public class Main {
                     "Demostracion T-133 con scsynth en "
                             + host + ":" + puerto);
 
-            cliente.playPiano(48, 1500);
+            cliente.playPiano(ConstantesNotas.DO3, 1500);
             esperarMilisegundos(1700);
-            cliente.playPiano(57, 1500, false);
+            cliente.playPiano(ConstantesNotas.LA3, 1500, false);
             esperarMilisegundos(1700);
-            cliente.playPiano(53, 2000);
+            cliente.playPiano(ConstantesNotas.FA3, 2000);
             esperarMilisegundos(2300);
 
-            for (int nota : new int[] {36, 43, 45, 41}) {
+            for (int nota : new int[] {
+                    ConstantesNotas.DO2,
+                    ConstantesNotas.SOL2,
+                    ConstantesNotas.LA2,
+                    ConstantesNotas.FA2}) {
                 cliente.playBass(nota, 450);
                 esperarMilisegundos(500);
             }
 
-            cliente.noteOn(60);
+            cliente.noteOn(ConstantesNotas.DO4);
             esperarMilisegundos(1500);
-            cliente.noteOn(64,
+            cliente.noteOn(ConstantesNotas.MI4,
                     new float[] {1f, 2.01f, 4f},
                     new float[] {1f, 0.6f, 0.3f});
             esperarMilisegundos(1500);
-            cliente.noteOn(67,
+            cliente.noteOn(ConstantesNotas.SOL4,
                     new float[] {1f, 3f, 5f},
                     new float[] {1f, 0.4f, 0.2f});
             esperarMilisegundos(2000);
 
-            cliente.noteOff(60);
-            cliente.noteOff(64);
+            cliente.noteOff(ConstantesNotas.DO4);
+            cliente.noteOff(ConstantesNotas.MI4);
             cliente.allNotesOff();
             esperarMilisegundos(1000);
 

@@ -14,6 +14,7 @@ import powerband.logging.OrigenLog;
 import powerband.sintetizadores.Sintetizador;
 import powerband.sintetizadores.ParametrosNota;
 import powerband.excepciones.ConstantesExcepciones;
+import powerband.util.ConstantesNotas;
 
 public abstract class Instrumento {
     private String nombre;
@@ -183,7 +184,7 @@ public abstract class Instrumento {
         }
         Comando comando = new ComandoFinalizacion(
                 sintetizador(), voiceId,
-                new ParametrosNota(60));
+                new ParametrosNota(ConstantesNotas.DO4));
         enviarComando(comando);
         return true;
     }

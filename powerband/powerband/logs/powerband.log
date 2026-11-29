@@ -1,0 +1,5 @@
+2026-11-29T08:02:28.866335500Z [error] Excepcion no capturada: IllegalStateException: fallo simulado
+2026-11-29T08:02:31.183732300Z [info] El instrumento control no tiene sintetizador
+2026-11-29T08:02:31.185244200Z [error] Componente de control desconocido: java.lang.IllegalArgumentException: Componente desconocido: control:componente:1
+2026-11-29T08:02:32.563926Z [comando] ComandoFinalizacion{destino=PIANO, tipoAccion=FINALIZACION, identificadorAccion=control:flechas, parametros=[60.0, 1.0]}
+2026-11-29T08:02:44.149223400Z [error] Fallo al cerrar PowerBand mediante el controlador: java.lang.IllegalStateException: fallo al desconectar

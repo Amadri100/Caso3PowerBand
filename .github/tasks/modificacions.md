@@ -35,6 +35,6 @@ updated: 2026-11-23
 - [x] T-376 | Gatillos y amplitud | status: done | deps: T-370, T-372
 - [x] T-377 | Botones superiores y presiones de sticks | status: done | deps: T-370, T-372
 - [x] T-378 | Flechas y control direccional | status: done | deps: T-370, T-372
-- [x] T-379 | Constantes de notas con nombres rep | status: done | deps: T-360s
+- [x] T-379 | Constantes de notas con nombres representativos y integracion | status: done | deps: T-360
 - [ ] T-380 | Instrumento microfono | status: in-progress | deps: T-358, T-359, T-360s
 - [ ] T-390 | Instrumento tableta | status: in-progress | deps: T-358, T-359, T-360s

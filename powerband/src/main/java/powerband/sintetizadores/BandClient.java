@@ -13,6 +13,7 @@ import java.util.Objects;
 
 import powerband.util.Configuraciones;
 import powerband.util.Constantes;
+import powerband.util.ConstantesNotas;
 
 /**
  * OSC client that plays the synths defined in myband.sc
@@ -795,23 +796,27 @@ public class BandClient implements AutoCloseable {
             System.out.println("Connecting to scsynth at " + host + ":" + port);
 
             System.out.println("-- piano: C major, A minor, F major");
-            band.playPiano(48, 1500);       Thread.sleep(1700);
-            band.playPiano(57, 1500, false); Thread.sleep(1700);
-            band.playPiano(53, 2000);       Thread.sleep(2300);
+            band.playPiano(ConstantesNotas.DO3, 1500);       Thread.sleep(1700);
+            band.playPiano(ConstantesNotas.LA3, 1500, false); Thread.sleep(1700);
+            band.playPiano(ConstantesNotas.FA3, 2000);       Thread.sleep(2300);
 
             System.out.println("-- string bass: C G A F");
-            for (int n : new int[] { 36, 43, 45, 41 }) {
+            for (int n : new int[] {
+                    ConstantesNotas.DO2,
+                    ConstantesNotas.SOL2,
+                    ConstantesNotas.LA2,
+                    ConstantesNotas.FA2}) {
                 band.playBass(n, 450);
                 Thread.sleep(500);
             }
             Thread.sleep(500);
 
             System.out.println("-- organ 70s: noteOn / noteOff");
-            band.noteOn(60);                                                    Thread.sleep(1500);
-            band.noteOn(64, new float[] { 1f, 2.01f, 4f }, new float[] { 1f, 0.6f, 0.3f }); Thread.sleep(1500);
-            band.noteOn(67, new float[] { 1f, 3f, 5f }, new float[] { 1f, 0.4f, 0.2f });    Thread.sleep(2000);
-            band.noteOff(60);
-            band.noteOff(64);
+            band.noteOn(ConstantesNotas.DO4);                                                    Thread.sleep(1500);
+            band.noteOn(ConstantesNotas.MI4, new float[] { 1f, 2.01f, 4f }, new float[] { 1f, 0.6f, 0.3f }); Thread.sleep(1500);
+            band.noteOn(ConstantesNotas.SOL4, new float[] { 1f, 3f, 5f }, new float[] { 1f, 0.4f, 0.2f });    Thread.sleep(2000);
+            band.noteOff(ConstantesNotas.DO4);
+            band.noteOff(ConstantesNotas.MI4);
             System.out.println("-- organ 70s: allNotesOff");
             band.allNotesOff();
             Thread.sleep(1000);

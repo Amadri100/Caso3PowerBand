@@ -16,6 +16,7 @@ import powerband.sintetizadores.ParametrosNota;
 import powerband.input.EventoControl;
 import powerband.input.TipoComponenteControl;
 import powerband.util.Constantes;
+import powerband.util.ConstantesNotas;
 
 public class Control extends Instrumento {
 
@@ -302,16 +303,16 @@ public class Control extends Instrumento {
     private int notaBotonSuperior(String componenteId) {
         String nombre = componenteId.toLowerCase(java.util.Locale.ROOT);
         if (nombre.contains("l1") || nombre.contains("lb")) {
-            return 48;
+            return ConstantesNotas.DO3;
         }
         if (nombre.contains("r1") || nombre.contains("rb")) {
-            return 52;
+            return ConstantesNotas.MI3;
         }
         if (nombre.contains("l2")) {
             return 55;
         }
         if (nombre.contains("r2")) {
-            return 57;
+            return ConstantesNotas.LA3;
         }
         if (nombre.contains("left")) {
             return 50;

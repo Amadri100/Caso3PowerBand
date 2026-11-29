@@ -42,18 +42,18 @@ public final class Constantes {
     public static final int DURACION_NOTA_ENTRADA_MS = 300;
     public static final int DURACION_NOTA_TONO_CONEXION_MS = 300;
     public static final int TIEMPO_ESPERA_CONTROL_MS = 250;
-    public static final int NOTA_FLECHA_ARRIBA = 60;
-    public static final int NOTA_FLECHA_DERECHA = 62;
-    public static final int NOTA_FLECHA_ABAJO = 64;
-    public static final int NOTA_FLECHA_IZQUIERDA = 65;
+    public static final int NOTA_FLECHA_ARRIBA = ConstantesNotas.DO4;
+    public static final int NOTA_FLECHA_DERECHA = ConstantesNotas.RE4;
+    public static final int NOTA_FLECHA_ABAJO = ConstantesNotas.MI4;
+    public static final int NOTA_FLECHA_IZQUIERDA = ConstantesNotas.FA4;
     public static final String NOMBRE_HILO_NOTAS_ORGANO =
             "powerband-organo-notas";
     public static final List<Integer> NOTAS_PIANO_TONO_CONEXION =
-            List.of(60, 64);
+            List.of(ConstantesNotas.DO4, ConstantesNotas.MI4);
     public static final List<Integer> NOTAS_BAJO_TONO_CONEXION =
-            List.of(48, 52);
+            List.of(ConstantesNotas.DO3, ConstantesNotas.MI3);
     public static final List<Integer> NOTAS_ORGANO_TONO_CONEXION =
-            List.of(67, 72);
+            List.of(ConstantesNotas.SOL4, ConstantesNotas.DO5);
     public static final int TERCERA_MENOR_SEMITONOS = 3;
     public static final int TERCERA_MAYOR_SEMITONOS = 4;
     public static final int CANTIDAD_PARCIALES_ORGANO = 3;

@@ -2,6 +2,7 @@ package powerband.comandos;
 
 import powerband.sintetizadores.ParametrosNota;
 import powerband.sintetizadores.Sintetizador;
+import powerband.util.ConstantesNotas;
 
 public final class ComandoReconstruido implements Comando {
 
@@ -29,7 +30,8 @@ public final class ComandoReconstruido implements Comando {
                     destino, "reconstruido",
                     ParametrosNota.desdeParametrosSostenidos(datos));
             case FINALIZACION -> new ComandoFinalizacion(
-                    destino, "reconstruido", new ParametrosNota(60));
+                    destino, "reconstruido",
+                    new ParametrosNota(ConstantesNotas.DO4));
         };
     }
 
