@@ -290,7 +290,7 @@ class ReproductorTest {
                         TipoAccion.INICIO, TipoAccion.INICIO,
                         TipoAccion.FINALIZACION, TipoAccion.FINALIZACION),
                 sintetizador.accionesEjecutadas);
-        assertEquals(List.of(60.0, 62.0, 60.0, 62.0),
+        assertEquals(List.of(60.0, 62.0),
                 sintetizador.parametrosEjecutados);
         assertFalse(reproductor.detener());
         Files.delete(archivos.archivoMusica());

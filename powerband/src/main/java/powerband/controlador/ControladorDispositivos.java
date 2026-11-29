@@ -398,19 +398,16 @@ final class ControladorDispositivos {
         if (instrumento == null) {
             return asignacionInvalida("Instrumento no válido");
         }
-        if (sintetizadorId == null) {
-            Sintetizador anterior = instrumento.sintetizador();
-            if (anterior != null) {
-                try {
-                    anterior.liberarTodasLasNotas();
-                } catch (RuntimeException fallo) {
-                    return asignacionInvalida(
-                            "No se pudieron liberar las notas del sintetizador");
-                }
+        if (sintetizadores.isEmpty()) {
+            try {
+                asegurarSintetizadores();
+            } catch (IOException fallo) {
+                return asignacionInvalida(
+                        "No se pudieron inicializar los sintetizadores");
             }
-            instrumento.retirarSintetizador();
-            asignacionesSintetizador.remove(instrumentoId);
-            return true;
+        }
+        if (sintetizadorId == null) {
+            return asignacionInvalida("El sintetizador no puede ser nulo");
         }
         if (!listarSintetizadores().contains(sintetizadorId)) {
             return asignacionInvalida("El sintetizador no es válido");

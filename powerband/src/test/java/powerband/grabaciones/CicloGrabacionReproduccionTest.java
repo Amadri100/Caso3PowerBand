@@ -114,9 +114,9 @@ class CicloGrabacionReproduccionTest {
 
         assertEquals(List.of(TipoAccion.PUNTUAL, TipoAccion.PUNTUAL),
                 sintetizador.accionesEjecutadas);
-        assertArrayEquals(new double[] {60.0, 0.75},
+        assertArrayEquals(new double[] {60.0, 300.0, 0.75},
                 sintetizador.parametrosPorEjecucion.get(0));
-        assertArrayEquals(new double[] {67.0, 0.5},
+        assertArrayEquals(new double[] {67.0, 300.0, 0.5},
                 sintetizador.parametrosPorEjecucion.get(1));
         assertEquals(List.of(10_000_000L, 25_000_000L), esperas);
         assertEquals(2, notificaciones.get());
@@ -143,9 +143,9 @@ class CicloGrabacionReproduccionTest {
 
         assertEquals(List.of(TipoAccion.PUNTUAL, TipoAccion.PUNTUAL),
                 sintetizador.accionesEjecutadas);
-        assertArrayEquals(new double[] {69.0, 300.0},
+        assertArrayEquals(new double[] {69.0, 300.0, 0.4},
                 sintetizador.parametrosPorEjecucion.get(0));
-        assertArrayEquals(new double[] {81.0, 300.0},
+        assertArrayEquals(new double[] {81.0, 300.0, 0.8},
                 sintetizador.parametrosPorEjecucion.get(1));
 
         new FinalizadorGrabacion(
@@ -173,9 +173,9 @@ class CicloGrabacionReproduccionTest {
 
         assertEquals(List.of(TipoAccion.PUNTUAL, TipoAccion.PUNTUAL),
                 sintetizador.accionesEjecutadas);
-        assertArrayEquals(new double[] {69.0, 300.0},
+        assertArrayEquals(new double[] {69.0, 300.0, 0.4},
                 sintetizador.parametrosPorEjecucion.get(0));
-        assertArrayEquals(new double[] {81.0, 300.0},
+        assertArrayEquals(new double[] {81.0, 300.0, 0.8},
                 sintetizador.parametrosPorEjecucion.get(1));
     }
 

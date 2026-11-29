@@ -62,6 +62,14 @@ public record ParametrosNota(
                     Constantes.DURACION_NOTA_ENTRADA_MS,
                     Constantes.AMPLITUD_GENERAL_DEFECTO);
         }
+        if (parametros[1] >= Constantes.AMPLITUD_MINIMA
+                && parametros[1] <= Constantes.AMPLITUD_MAXIMA
+                && !esEntero(parametros[1])) {
+            return new ParametrosNota(
+                    notaMidi,
+                    Constantes.DURACION_NOTA_ENTRADA_MS,
+                    parametros[1]);
+        }
         int duracionMs = entero(parametros[1], "duración");
         double amplitud = parametros.length >= 3
                 ? parametros[2]
@@ -89,5 +97,9 @@ public record ParametrosNota(
                     nombre + " debe ser un entero");
         }
         return (int) valor;
+    }
+
+    private static boolean esEntero(double valor) {
+        return Double.isFinite(valor) && valor == Math.rint(valor);
     }
 }

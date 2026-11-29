@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import powerband.comandos.BusComandos;
+import powerband.comandos.Comando;
 import powerband.logging.LoggerPowerBand;
 import powerband.sintetizadores.IdSintetizador;
 import powerband.sintetizadores.ParametrosNota;
@@ -69,6 +70,33 @@ class InstrumentoTest {
         assertFalse(instrumento.tieneSintetizador());
         assertNull(instrumento.sintetizador());
         assertTrue(sintetizador.liberaciones >= 1);
+    }
+
+    @Test
+    void botonIniciaUnaVozYSoltarLaFinaliza() {
+        SintetizadorDePrueba sintetizador = new SintetizadorDePrueba();
+        Control control = new Control(sintetizador);
+
+        Comando pulsacion = control.procesarEvento(new powerband.input.EventoControl(
+                "control:GAMEPAD:Mando",
+                "control:button0",
+                powerband.input.TipoComponenteControl.BOTON,
+                1.0,
+                true,
+                false));
+
+        assertNull(pulsacion);
+        assertTrue(control.botonesActivos("control:button0"));
+
+        control.procesarEvento(new powerband.input.EventoControl(
+                "control:GAMEPAD:Mando",
+                "control:button0",
+                powerband.input.TipoComponenteControl.BOTON,
+                0.0,
+                false,
+                false));
+
+        assertFalse(control.botonesActivos("control:button0"));
     }
 
     private static final class InstrumentoDePrueba extends Instrumento {

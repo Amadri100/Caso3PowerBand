@@ -30,7 +30,7 @@ updated: 2026-11-23
 - [x] T-371 | Selección y ciclo de vida del mando | status: done | deps: T-370
 - [x] T-372 | Identificación estable de componentes | status: done | deps: T-370
 - [x] T-373 | Uso de la cola de eventos JInput | status: done | deps: T-370, T-371, T-372
-- [ ] T-374 | Botones sostenidos del control | status: todo | deps: T-370, T-372
+- [x] T-374 | Botones sostenidos del control | status: done | deps: T-370, T-372
 - [ ] T-375 | Joysticks y regiones | status: todo | deps: T-370, T-372
 - [ ] T-376 | Gatillos y amplitud | status: todo | deps: T-370, T-372
 - [ ] T-377 | Botones superiores y presiones de sticks | status: todo | deps: T-370, T-372
