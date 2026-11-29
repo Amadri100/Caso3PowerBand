@@ -160,6 +160,45 @@ class InstrumentoTest {
     }
 
     @Test
+    void botonSuperiorGeneraUnaNotaPuntualConAntirrebote() {
+        SintetizadorDePrueba sintetizador = new SintetizadorDePrueba();
+        Control control = new Control(sintetizador);
+
+        control.procesarEvento(new EventoControl(
+                "control:GAMEPAD:Mando", "control:l1",
+                TipoComponenteControl.BOTON, 1.0, true, false));
+        control.procesarEvento(new EventoControl(
+                "control:GAMEPAD:Mando", "control:l1",
+                TipoComponenteControl.BOTON, 1.0, true, false));
+
+        assertEquals(1, sintetizador.ejecucionesPuntuales);
+    }
+
+    @Test
+    void flechaIniciaActualizaYProgramaFinalizacion() {
+        SintetizadorDePrueba sintetizador = new SintetizadorDePrueba();
+        Control control = new Control(sintetizador);
+
+        control.procesarEvento(new EventoControl(
+                "control:GAMEPAD:Mando", "control:pov",
+                TipoComponenteControl.SOMBRERO,
+                0.0, true, false));
+        assertTrue(control.flechaActiva());
+
+        control.procesarEvento(new EventoControl(
+                "control:GAMEPAD:Mando", "control:pov",
+                TipoComponenteControl.SOMBRERO,
+                0.25, true, false));
+        assertTrue(control.flechaActiva());
+
+        control.procesarEvento(new EventoControl(
+                "control:GAMEPAD:Mando", "control:pov",
+                TipoComponenteControl.SOMBRERO,
+                -1.0, false, false));
+        assertTrue(control.flechaActiva());
+    }
+
+    @Test
     void gatilloActualizaTodasLasNotasSostenidas() {
         SintetizadorDePrueba sintetizador = new SintetizadorDePrueba();
         Control control = new Control(sintetizador);
@@ -191,6 +230,7 @@ class InstrumentoTest {
     private static final class SintetizadorDePrueba implements Sintetizador {
 
         private int liberaciones;
+        private int ejecucionesPuntuales;
 
         @Override
         public IdSintetizador id() {
@@ -200,6 +240,11 @@ class InstrumentoTest {
         @Override
         public void liberarTodasLasNotas() {
             liberaciones++;
+        }
+
+        @Override
+        public void ejecutarPuntual(ParametrosNota parametros) {
+            ejecucionesPuntuales++;
         }
     }
 }

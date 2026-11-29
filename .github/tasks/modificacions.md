@@ -33,7 +33,8 @@ updated: 2026-11-23
 - [x] T-374 | Botones sostenidos del control | status: done | deps: T-370, T-372
 - [x] T-375 | Joysticks y regiones | status: done | deps: T-370, T-372
 - [x] T-376 | Gatillos y amplitud | status: done | deps: T-370, T-372
-- [ ] T-377 | Botones superiores y presiones de sticks | status: todo | deps: T-370, T-372
-- [ ] T-378 | Flechas y control direccional | status: todo | deps: T-370, T-372
+- [x] T-377 | Botones superiores y presiones de sticks | status: done | deps: T-370, T-372
+- [x] T-378 | Flechas y control direccional | status: done | deps: T-370, T-372
+- [x] T-379 | Constantes de notas con nombres rep | status: done | deps: T-360s
 - [ ] T-380 | Instrumento microfono | status: in-progress | deps: T-358, T-359, T-360s
 - [ ] T-390 | Instrumento tableta | status: in-progress | deps: T-358, T-359, T-360s

@@ -2,6 +2,11 @@ package powerband.instrumentos;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
 import powerband.comandos.BusComandos;
 import powerband.comandos.Comando;
@@ -20,6 +25,20 @@ public class Control extends Instrumento {
             new LinkedHashMap<>();
     private final Map<String, Integer> regionesJoystick =
             new LinkedHashMap<>();
+    private final Map<String, Integer> flechasActivas =
+            new LinkedHashMap<>();
+    private final Map<String, ScheduledFuture<?>> temporizadoresFlecha =
+            new LinkedHashMap<>();
+    private final Map<String, Long> ultimaPulsacionSuperior =
+            new ConcurrentHashMap<>();
+    private final ScheduledExecutorService temporizador =
+            Executors.newSingleThreadScheduledExecutor(
+                    tarea -> {
+                        Thread hilo = new Thread(tarea,
+                                "control-flechas");
+                        hilo.setDaemon(true);
+                        return hilo;
+                    });
     private double presionGatilloIzquierdo;
     private double presionGatilloDerecho;
 
@@ -76,6 +95,13 @@ public class Control extends Instrumento {
             return null;
         }
         if (evento.tipo() == TipoComponenteControl.BOTON) {
+            if (esBotonSuperior(evento.componenteId())
+                    || esPresionStick(evento.componenteId())) {
+                return procesarBotonSuperior(evento);
+            }
+            if (esFlecha(evento.componenteId())) {
+                return procesarFlecha(evento);
+            }
             return procesarBoton(evento);
         }
         if (evento.tipo() == TipoComponenteControl.EJE) {
@@ -83,6 +109,9 @@ public class Control extends Instrumento {
         }
         if (evento.tipo() == TipoComponenteControl.GATILLO) {
             return procesarGatillo(evento);
+        }
+        if (evento.tipo() == TipoComponenteControl.SOMBRERO) {
+            return procesarSombrero(evento);
         }
         return null;
     }
@@ -232,6 +261,181 @@ public class Control extends Instrumento {
         return null;
     }
 
+    private boolean esBotonSuperior(String componenteId) {
+        String nombre = componenteId.toLowerCase(java.util.Locale.ROOT);
+        return nombre.contains("l1")
+                || nombre.contains("r1")
+                || nombre.contains("l2")
+                || nombre.contains("r2")
+                || nombre.contains("lb")
+                || nombre.contains("rb");
+    }
+
+    private boolean esPresionStick(String componenteId) {
+        String nombre = componenteId.toLowerCase(java.util.Locale.ROOT);
+        return nombre.contains("thumb")
+                || nombre.contains("stick")
+                || nombre.contains("click");
+    }
+
+    private Comando procesarBotonSuperior(EventoControl evento) {
+        if (!evento.presionado()) {
+            return null;
+        }
+        long momento = System.nanoTime();
+        Long anterior =
+                ultimaPulsacionSuperior.get(evento.componenteId());
+        if (anterior != null
+                && momento - anterior
+                        < TimeUnit.MILLISECONDS.toNanos(
+                                Constantes.ANTIRREBOTE_CONTROL_MS)) {
+            return null;
+        }
+        ultimaPulsacionSuperior.put(evento.componenteId(), momento);
+        int nota = notaBotonSuperior(evento.componenteId());
+        ejecutarNotaPuntual(new ParametrosNota(
+                nota,
+                Constantes.DURACION_NOTA_SUPERIOR_CONTROL_MS));
+        return null;
+    }
+
+    private int notaBotonSuperior(String componenteId) {
+        String nombre = componenteId.toLowerCase(java.util.Locale.ROOT);
+        if (nombre.contains("l1") || nombre.contains("lb")) {
+            return 48;
+        }
+        if (nombre.contains("r1") || nombre.contains("rb")) {
+            return 52;
+        }
+        if (nombre.contains("l2")) {
+            return 55;
+        }
+        if (nombre.contains("r2")) {
+            return 57;
+        }
+        if (nombre.contains("left")) {
+            return 50;
+        }
+        if (nombre.contains("right")) {
+            return 54;
+        }
+        int desplazado =
+                (componenteId.hashCode() & Integer.MAX_VALUE) % 128;
+        return desplazado;
+    }
+
+    private boolean esFlecha(String componenteId) {
+        String nombre = componenteId.toLowerCase(java.util.Locale.ROOT);
+        return nombre.contains("up")
+                || nombre.contains("arriba")
+                || nombre.contains("down")
+                || nombre.contains("abajo")
+                || nombre.contains("left")
+                || nombre.contains("izquierda")
+                || nombre.contains("right")
+                || nombre.contains("derecha")
+                || nombre.contains("pov")
+                || nombre.contains("dpad")
+                || nombre.contains("hat");
+    }
+
+    private Comando procesarFlecha(EventoControl evento) {
+        if (evento.presionado()) {
+            activarFlecha(evento.componenteId());
+        } else {
+            programarFinalizacionFlecha();
+        }
+        return null;
+    }
+
+    private Comando procesarSombrero(EventoControl evento) {
+        if (evento.valor() <= -0.85) {
+            programarFinalizacionFlecha();
+            return null;
+        }
+        Integer direccion = direccionSombrero(evento.valor());
+        if (direccion == null) {
+            programarFinalizacionFlecha();
+        } else {
+            activarFlechaDireccion(direccion);
+        }
+        return null;
+    }
+
+    private Integer direccionSombrero(double valor) {
+        if (valor < -0.85) {
+            return null;
+        }
+        if (Math.abs(valor) < 0.12) {
+            return Constantes.NOTA_FLECHA_ARRIBA;
+        }
+        if (valor > 0.12 && valor < 0.38) {
+            return Constantes.NOTA_FLECHA_DERECHA;
+        }
+        if (valor >= 0.38 && valor < 0.62) {
+            return Constantes.NOTA_FLECHA_ABAJO;
+        }
+        if (valor >= 0.62 && valor < 0.88) {
+            return Constantes.NOTA_FLECHA_IZQUIERDA;
+        }
+        return null;
+    }
+
+    private void activarFlecha(String componenteId) {
+        String nombre = componenteId.toLowerCase(java.util.Locale.ROOT);
+        Integer nota;
+        if (nombre.contains("arriba") || nombre.contains("up")) {
+            nota = Constantes.NOTA_FLECHA_ARRIBA;
+        } else if (nombre.contains("derecha") || nombre.contains("right")) {
+            nota = Constantes.NOTA_FLECHA_DERECHA;
+        } else if (nombre.contains("abajo") || nombre.contains("down")) {
+            nota = Constantes.NOTA_FLECHA_ABAJO;
+        } else if (nombre.contains("izquierda") || nombre.contains("left")) {
+            nota = Constantes.NOTA_FLECHA_IZQUIERDA;
+        } else {
+            return;
+        }
+        activarFlechaDireccion(nota);
+    }
+
+    private void activarFlechaDireccion(int nota) {
+        ScheduledFuture<?> anterior =
+                temporizadoresFlecha.remove("flechas");
+        if (anterior != null) {
+            anterior.cancel(false);
+        }
+        Integer notaActiva = flechasActivas.get("flechas");
+        if (notaActiva == null) {
+            if (iniciarNota("control:flechas",
+                    new ParametrosNota(nota, null, amplitudActual()))) {
+                flechasActivas.put("flechas", nota);
+            }
+        } else if (notaActiva != nota) {
+            actualizarNota("control:flechas",
+                    new ParametrosNota(nota, null, amplitudActual()));
+            flechasActivas.put("flechas", nota);
+        }
+    }
+
+    private void programarFinalizacionFlecha() {
+        ScheduledFuture<?> anterior =
+                temporizadoresFlecha.remove("flechas");
+        if (anterior != null) {
+            anterior.cancel(false);
+        }
+        temporizadoresFlecha.put("flechas",
+                temporizador.schedule(this::finalizarFlecha,
+                        Constantes.TIEMPO_ESPERA_CONTROL_MS,
+                        TimeUnit.MILLISECONDS));
+    }
+
+    private synchronized void finalizarFlecha() {
+        temporizadoresFlecha.remove("flechas");
+        if (flechasActivas.remove("flechas") != null) {
+            finalizarNota("control:flechas");
+        }
+    }
+
     private int notaBoton(String componenteId) {
         int hash = componenteId.hashCode();
         int desplazado = (hash & Integer.MAX_VALUE) % 128;
@@ -244,6 +448,10 @@ public class Control extends Instrumento {
 
     public boolean joystickActivo(String voiceId) {
         return joysticksActivos.containsKey(voiceId);
+    }
+
+    public boolean flechaActiva() {
+        return flechasActivas.containsKey("flechas");
     }
 
     public double amplitudActual() {
@@ -267,8 +475,14 @@ public class Control extends Instrumento {
         botonesActivos.clear();
         joysticksActivos.clear();
         regionesJoystick.clear();
+        for (ScheduledFuture<?> temporizador : temporizadoresFlecha.values()) {
+            temporizador.cancel(false);
+        }
+        temporizadoresFlecha.clear();
+        flechasActivas.clear();
         presionGatilloIzquierdo = 0.0;
         presionGatilloDerecho = 0.0;
+        ultimaPulsacionSuperior.clear();
         super.restablecerAFabrica();
     }
 

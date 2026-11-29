@@ -41,6 +41,11 @@ public final class Constantes {
     public static final int DURACION_MAXIMA_CONTROL_MS = 1000;
     public static final int DURACION_NOTA_ENTRADA_MS = 300;
     public static final int DURACION_NOTA_TONO_CONEXION_MS = 300;
+    public static final int TIEMPO_ESPERA_CONTROL_MS = 250;
+    public static final int NOTA_FLECHA_ARRIBA = 60;
+    public static final int NOTA_FLECHA_DERECHA = 62;
+    public static final int NOTA_FLECHA_ABAJO = 64;
+    public static final int NOTA_FLECHA_IZQUIERDA = 65;
     public static final String NOMBRE_HILO_NOTAS_ORGANO =
             "powerband-organo-notas";
     public static final List<Integer> NOTAS_PIANO_TONO_CONEXION =
@@ -72,6 +77,8 @@ public final class Constantes {
     public static final double HISTERESIS_JOYSTICK = 0.03;
     public static final int CANTIDAD_REGIONES_JOYSTICK = 12;
     public static final int NOTAS_POR_REGION_JOYSTICK = 8;
+    public static final int DURACION_NOTA_SUPERIOR_CONTROL_MS = 500;
+    public static final int ANTIRREBOTE_CONTROL_MS = 50;
     public static final double AMPLITUD_INCREMENTO_GATILLO_DERECHO = 0.25;
     public static final double AMPLITUD_DECREMENTO_GATILLO_IZQUIERDO = 0.25;
     public static final int TAMANO_BUFFER_AUDIO = 1024;

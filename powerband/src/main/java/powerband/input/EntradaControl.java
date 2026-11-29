@@ -225,9 +225,11 @@ public class EntradaControl extends Entrada {
             componenteId = "control:componente:" + indiceComponente;
         }
         TipoComponenteControl tipo = tipoComponente(componente);
-        double valorNormalizado = componente.isAnalog()
-                ? NormalizadorEntrada.normalizarCeroUno(valor, -1.0, 1.0)
-                : valor;
+        double valorNormalizado = tipo == TipoComponenteControl.SOMBRERO
+                ? valor
+                : (componente.isAnalog()
+                        ? NormalizadorEntrada.normalizarCeroUno(valor, -1.0, 1.0)
+                        : valor);
         double ejeNormalizado = componentes.length == 1
                 ? 0.0
                 : (double) indiceComponente / (componentes.length - 1);
@@ -246,9 +248,11 @@ public class EntradaControl extends Entrada {
                 dispositivoId,
                 componenteId,
                 tipo,
-                componente.isAnalog()
+                tipo == TipoComponenteControl.SOMBRERO
+                        ? valor
+                        : (componente.isAnalog()
                         ? NormalizadorEntrada.normalizar(valor, -1.0, 1.0, -1.0, 1.0)
-                        : (valor > 0.5f ? 1.0 : 0.0),
+                        : (valor > 0.5f ? 1.0 : 0.0)),
                 presionado,
                 movimiento));
     }
@@ -258,6 +262,19 @@ public class EntradaControl extends Entrada {
         try {
             identificador = componente.getIdentifier();
         } catch (UnsupportedOperationException | NullPointerException fallo) {
+            try {
+                String nombre = componente.getName();
+                if (nombre != null) {
+                    nombre = nombre.toLowerCase(Locale.ROOT);
+                    if (nombre.contains("pov")
+                            || nombre.contains("hat")
+                            || nombre.contains("dpad")
+                            || nombre.contains("direction")) {
+                        return TipoComponenteControl.SOMBRERO;
+                    }
+                }
+            } catch (UnsupportedOperationException | NullPointerException ignored) {
+            }
             if (componente.isAnalog()) {
                 return TipoComponenteControl.EJE;
             }
