@@ -67,6 +67,8 @@ public final class Constantes {
     public static final double AMPLITUD_MAXIMA = 1.0;
     public static final double FRECUENCIA_AFINACION_HZ = 440.0;
     public static final int SEMITONOS_POR_OCTAVA = 12;
+    public static final int INC_TABLETA_MIDI = 12;
+    public static final String VOICE_ID_TABLETA = "tableta:voz-principal";
     public static final double VALOR_MUSICAL_MINIMO = 0.0;
     public static final double VALOR_MUSICAL_MAXIMO = 1.0;
     public static final double FRECUENCIA_MINIMA_HZ = 20.0;

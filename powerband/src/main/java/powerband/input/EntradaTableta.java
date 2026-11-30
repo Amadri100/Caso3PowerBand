@@ -174,27 +174,11 @@ public class EntradaTableta extends Entrada {
         if (!id.equals(dispositivoSeleccionado)) {
             return;
         }
-        ResultadoVerificacionTableta resultado =
-                verificarPresenciaDispositivo(dispositivo, id);
-        if (resultado != ResultadoVerificacionTableta.NO_ENCONTRADA_CONFIRMADA) {
-            return;
-        }
-        // Indica el retiro al observador
+        // JPen emitió un retiro explícito: la API confirma el evento.
         Consumer<String> observador = observadorRetiro;
         if (observador != null) {
             observador.accept(id);
         }
-    }
-
-    private ResultadoVerificacionTableta verificarPresenciaDispositivo(
-            PenDevice dispositivo,
-            String id) {
-        IdentidadTabletaJPen identidad =
-                IdentidadTabletaJPen.desdePen(
-                        id,
-                        dispositivo.getPhysicalId(),
-                        dispositivo.getName());
-        return confirmadorPresencia.verificar(identidad);
     }
 
     private static String identificador(PenDevice dispositivo) {
@@ -257,6 +241,13 @@ public class EntradaTableta extends Entrada {
     protected void ejecutarCaptura() throws InterruptedException {
         while (estaActiva()) {
             Thread.sleep(10);
+        }
+    }
+
+    @Override
+    protected void liberarRecursosEspecificos() {
+        if (tableta != null) {
+            tableta.finalizarVoz();
         }
     }
 

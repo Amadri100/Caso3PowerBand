@@ -2,16 +2,16 @@ package powerband.instrumentos;
 
 import org.junit.jupiter.api.Test;
 
-import powerband.comandos.Comando;
 import powerband.sintetizadores.IdSintetizador;
 import powerband.sintetizadores.ParametrosNota;
 import powerband.sintetizadores.Sintetizador;
 import powerband.util.Constantes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class TabletaTest {
 
@@ -20,13 +20,14 @@ class TabletaTest {
         SintetizadorFalso sintetizador = new SintetizadorFalso();
         Tableta tableta = new Tableta(sintetizador);
 
-        Comando comando = tableta.convertirPosicion(0.5, 0.25, 0.5);
+        tableta.convertirPosicion(0.5, 0.25, 0.5);
 
-        assertNotNull(comando);
-        assertEquals(64, sintetizador.ultimaNota.notaMidi());
+        assertEquals(67, sintetizador.ultimaNota.notaMidi());
         assertEquals(0.5, sintetizador.ultimaNota.amplitud());
-        assertEquals(Constantes.DURACION_NOTA_ENTRADA_MS,
-                sintetizador.ultimaNota.duracionMs());
+        assertNull(sintetizador.ultimaNota.duracionMs());
+        assertEquals(Constantes.VOICE_ID_TABLETA,
+                sintetizador.ultimoInicioVoiceId);
+        assertTrue(tableta.vozActiva());
     }
 
     @Test
@@ -65,8 +66,45 @@ class TabletaTest {
         assertNull(tableta.convertirPosicion(0.5, 0.5, 0.5));
     }
 
+    @Test
+    void actualizaLaMismaVozAlMoverXoY() {
+        SintetizadorFalso sintetizador = new SintetizadorFalso();
+        Tableta tableta = new Tableta(sintetizador);
+
+        tableta.convertirPosicion(0.25, 0.0, 0.4);
+        tableta.convertirPosicion(0.50, 0.50, 0.8);
+
+        assertEquals(Constantes.VOICE_ID_TABLETA,
+                sintetizador.ultimoInicioVoiceId);
+        assertEquals(Constantes.VOICE_ID_TABLETA,
+                sintetizador.ultimaActualizacionVoiceId);
+        assertEquals(70, sintetizador.ultimaNota.notaMidi());
+        assertEquals(0.8, sintetizador.ultimaNota.amplitud());
+        assertEquals(1, sintetizador.inicios);
+    }
+
+    @Test
+    void restablecerFinalizaLaVozYRetiraElSintetizador() {
+        SintetizadorFalso sintetizador = new SintetizadorFalso();
+        Tableta tableta = new Tableta(sintetizador);
+        tableta.convertirPosicion(0.5, 0.5, 0.5);
+
+        tableta.restablecerAFabrica();
+
+        assertFalse(tableta.vozActiva());
+        assertFalse(tableta.tieneSintetizador());
+        assertEquals(Constantes.VOICE_ID_TABLETA,
+                sintetizador.ultimaFinalizacionVoiceId);
+        assertEquals(1, sintetizador.liberaciones);
+    }
+
     private static final class SintetizadorFalso implements Sintetizador {
         private ParametrosNota ultimaNota;
+        private String ultimoInicioVoiceId;
+        private String ultimaActualizacionVoiceId;
+        private String ultimaFinalizacionVoiceId;
+        private int inicios;
+        private int liberaciones;
 
         @Override
         public IdSintetizador id() {
@@ -79,7 +117,31 @@ class TabletaTest {
         }
 
         @Override
+        public void iniciar(String voiceId, ParametrosNota parametros) {
+            ultimoInicioVoiceId = voiceId;
+            ultimaNota = parametros;
+            inicios++;
+        }
+
+        @Override
+        public void actualizar(String voiceId, ParametrosNota parametros) {
+            ultimaActualizacionVoiceId = voiceId;
+            ultimaNota = parametros;
+        }
+
+        @Override
+        public void finalizar(String voiceId) {
+            ultimaFinalizacionVoiceId = voiceId;
+        }
+
+        @Override
+        public boolean tieneVoz(String voiceId) {
+            return true;
+        }
+
+        @Override
         public void liberarTodasLasNotas() {
+            liberaciones++;
         }
     }
 }

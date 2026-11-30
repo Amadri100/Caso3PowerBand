@@ -4,6 +4,7 @@ import java.awt.Component;
 
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.Test;
 
@@ -12,8 +13,40 @@ import powerband.controlador.FachadaControladorFalsa;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class PanelTabletalLayoutTest {
+
+    @Test
+    void elModoDescubrimientoEsIndependienteYNoReemplazaAsignacion()
+            throws Exception {
+        FachadaControladorFalsa controlador =
+                new FachadaControladorFalsa();
+        PanelInstrumentos panel = new PanelInstrumentos(controlador);
+        JFrame frame = new JFrame("Prueba T-394");
+        frame.add(panel);
+        frame.pack();
+
+        SwingUtilities.invokeAndWait(() -> {
+            frame.setVisible(true);
+            panel.listaInstrumentos().setSelectedValue("tableta", true);
+            panel.modoDescubrimiento().doClick();
+            panel.panelTableta().setVisible(true);
+        });
+
+        try {
+            assertFalse(controlador.modoDescubrimientoTableta());
+            assertEquals("Modo descubrimiento desactivado",
+                    panel.estadoTableta().getText());
+            assertTrue(panel.panelTableta().isVisible());
+        } finally {
+            SwingUtilities.invokeAndWait(() -> {
+                frame.setVisible(false);
+                frame.dispose();
+            });
+        }
+    }
 
     @Test
     void elPanelTablestaMuestraBotonActualizarDispositivos() throws InterruptedException {

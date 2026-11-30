@@ -54,6 +54,8 @@ public final class PanelInstrumentos extends JPanel {
     private final JPanel panelTableta = new JPanel(new BorderLayout());
     private final JCheckBox modoDescubrimiento = new JCheckBox(
             "Descubrir lápiz sin emitir sonido", true);
+    private final JLabel estadoTableta =
+            new JLabel("Área de tableta visible", SwingConstants.LEFT);
     private final JLabel mensajeEstado =
             new JLabel("Cargando instrumentos...", SwingConstants.LEFT);
     private boolean operacionEnCurso;
@@ -122,8 +124,13 @@ public final class PanelInstrumentos extends JPanel {
         botonSintetizadores.addActionListener(
                 evento -> asignarSintetizador());
         botonActualizar.addActionListener(evento -> cargarSeleccion());
-        modoDescubrimiento.addActionListener(evento ->
-                controlador.establecerModoDescubrimientoTableta(modoDescubrimiento.isSelected()));
+        modoDescubrimiento.addActionListener(evento -> {
+            controlador.establecerModoDescubrimientoTableta(
+                    modoDescubrimiento.isSelected());
+            estadoTableta.setText(modoDescubrimiento.isSelected()
+                    ? "Modo descubrimiento activo"
+                    : "Modo descubrimiento desactivado");
+        });
         selectorDispositivo.addActionListener(evento ->
                 actualizarDisponibilidad(listaInstrumentos.getSelectedIndex() >= 0));
         selectorDispositivo.setMaximumRowCount(8);
@@ -225,6 +232,18 @@ public final class PanelInstrumentos extends JPanel {
         return consultaActual;
     }
 
+    protected JCheckBox modoDescubrimiento() {
+        return modoDescubrimiento;
+    }
+
+    protected JPanel panelTableta() {
+        return panelTableta;
+    }
+
+    protected JLabel estadoTableta() {
+        return estadoTableta;
+    }
+
     @Override
     public void addNotify() {
         super.addNotify();
@@ -302,10 +321,13 @@ public final class PanelInstrumentos extends JPanel {
         panel.add(sintetizadores, BorderLayout.CENTER);
 
         JPanel indicaciones = new JPanel(new BorderLayout());
+        estadoTableta.setForeground(ConstantesGUI.COLOR_TEXTO_SECUNDARIO);
         indicaciones.add(new JLabel(
-                "<html>Toque la superficie con el lápiz y actualice los dispositivos."
+                "<html>Área de trabajo: toque dentro del recuadro."
+                        + "<br>Descubrimiento separado de la asignación."
                         + "<br>Wintab no garantiza detectar una desconexión física.</html>"),
                 BorderLayout.NORTH);
+        indicaciones.add(estadoTableta, BorderLayout.CENTER);
         indicaciones.add(modoDescubrimiento, BorderLayout.SOUTH);
         panelTableta.add(indicaciones, BorderLayout.NORTH);
         Component superficie = controlador.superficieTableta();
@@ -313,7 +335,17 @@ public final class PanelInstrumentos extends JPanel {
             superficie.setPreferredSize(new Dimension(
                     ConstantesGUI.ANCHO_SUPERFICIE_TABLETA,
                     ConstantesGUI.ALTO_SUPERFICIE_TABLETA));
-            panelTableta.add(superficie, BorderLayout.CENTER);
+            JPanel contenedorSuperficie = new JPanel(new BorderLayout());
+            contenedorSuperficie.setBackground(ConstantesGUI.COLOR_BLANCO);
+            contenedorSuperficie.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(ConstantesGUI.COLOR_ACENTO, 2),
+                    BorderFactory.createEmptyBorder(
+                            ConstantesGUI.MARGEN_INTERIOR_BARRA_ESTADO,
+                            ConstantesGUI.MARGEN_INTERIOR_BARRA_ESTADO,
+                            ConstantesGUI.MARGEN_INTERIOR_BARRA_ESTADO,
+                            ConstantesGUI.MARGEN_INTERIOR_BARRA_ESTADO)));
+            contenedorSuperficie.add(superficie, BorderLayout.CENTER);
+            panelTableta.add(contenedorSuperficie, BorderLayout.CENTER);
         }
         panelTableta.setVisible(false);
         panel.add(panelTableta, BorderLayout.SOUTH);
@@ -357,6 +389,11 @@ public final class PanelInstrumentos extends JPanel {
         String instrumento = listaInstrumentos.getSelectedValue();
         long version = ++versionConsulta;
         panelTableta.setVisible("tableta".equals(instrumento));
+        if ("tableta".equals(instrumento)) {
+            estadoTableta.setText(modoDescubrimiento.isSelected()
+                    ? "Modo descubrimiento activo"
+                    : "Área de tableta disponible");
+        }
         selectorDispositivo.removeAllItems();
         if (instrumento == null) {
             consultaEnCurso = false;
@@ -369,22 +406,6 @@ public final class PanelInstrumentos extends JPanel {
         SwingWorker<Seleccion, Void> consulta = new SwingWorker<>() {
             @Override
             protected Seleccion doInBackground() {
-                // Si es tableta, esperar a que el panel esté renderizado
-                if ("tableta".equals(instrumento)) {
-                    for (int intento = 0; intento < 50; intento++) {
-                        if (panelTableta.isShowing()) {
-                            break;
-                        }
-                        try {
-                            Thread.sleep(100);
-                        } catch (InterruptedException e) {
-                            Thread.currentThread().interrupt();
-                            LoggerPowerBand.getInstance().registrarExcepcionNoCapturada(
-                                    e, OrigenLog.UI);
-                            break;
-                        }
-                    }
-                }
                 return new Seleccion(
                         controlador.listarDispositivos(instrumento),
                         controlador.dispositivoPorInstrumento(),
@@ -445,6 +466,13 @@ public final class PanelInstrumentos extends JPanel {
                 ? "Instrumento: " + instrumento + " (sin dispositivo)"
                 : "Instrumento: " + instrumento
                         + " (dispositivo asignado)");
+        if ("tableta".equals(instrumento)) {
+            estadoTableta.setText(seleccion.dispositivos().isEmpty()
+                    ? "Sin tableta compatible"
+                    : asignado == null
+                    ? "Tableta disponible; sin asignar"
+                    : "Tableta asignada");
+        }
         actualizarDisponibilidad(!operacionEnCurso);
     }
 

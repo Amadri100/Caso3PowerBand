@@ -2,12 +2,12 @@ package powerband.instrumentos;
 
 import powerband.comandos.BusComandos;
 import powerband.comandos.Comando;
-import powerband.comandos.ComandoPuntual;
 import powerband.sintetizadores.Sintetizador;
 import powerband.sintetizadores.ParametrosNota;
 import powerband.util.Constantes;
 
 public class Tableta extends Instrumento {
+    private volatile boolean vozActiva;
 
     public Tableta() {
         super(Constantes.NOMBRE_TABLETA);
@@ -32,25 +32,67 @@ public class Tableta extends Instrumento {
         validarNormalizado("posicionX", posicionX);
         validarNormalizado("posicionY", posicionY);
         validarNormalizado("presion", presion);
-        int nota = (int) Math.round(
+        int notaBase = (int) Math.round(
                 posicionX * Constantes.NOTA_MIDI_MAXIMA);
+        int incrementoY = (int) Math.round(
+                posicionY * Constantes.INC_TABLETA_MIDI);
+        int nota = Math.max(Constantes.NOTA_MIDI_MINIMA,
+                Math.min(Constantes.NOTA_MIDI_MAXIMA,
+                        notaBase + incrementoY));
         if (!comprobarSintetizador()) {
             return null;
         }
         ParametrosNota parametros = new ParametrosNota(
-                nota,
-                Constantes.DURACION_NOTA_ENTRADA_MS,
-                presion);
-        Sintetizador destino = sintetizador();
-        Comando comando = new ComandoPuntual(destino, parametros);
-        enviarComando(comando);
-        return comando;
+                nota, null, presion);
+        if (!vozActiva) {
+            if (iniciarNota(Constantes.VOICE_ID_TABLETA, parametros)) {
+                vozActiva = true;
+            }
+            return null;
+        }
+        if (!notaActivaEsValida()) {
+            vozActiva = false;
+            if (iniciarNota(Constantes.VOICE_ID_TABLETA, parametros)) {
+                vozActiva = true;
+            }
+            return null;
+        }
+        actualizarNota(Constantes.VOICE_ID_TABLETA, parametros);
+        return null;
     }
 
     public Comando procesarPosicion(double posicionX,
                                     double posicionY,
                                     double presion) {
         return convertirPosicion(posicionX, posicionY, presion);
+    }
+
+    public boolean vozActiva() {
+        return vozActiva;
+    }
+
+    public boolean finalizarVoz() {
+        if (!vozActiva) {
+            return false;
+        }
+        boolean finalizada = finalizarNota(Constantes.VOICE_ID_TABLETA);
+        if (finalizada) {
+            vozActiva = false;
+        }
+        return finalizada;
+    }
+
+    @Override
+    public void restablecerAFabrica() {
+        finalizarVoz();
+        vozActiva = false;
+        super.restablecerAFabrica();
+    }
+
+    private boolean notaActivaEsValida() {
+        Sintetizador actual = sintetizador();
+        return actual != null
+                && actual.tieneVoz(Constantes.VOICE_ID_TABLETA);
     }
 
     private void validarNormalizado(String nombre, double valor) {

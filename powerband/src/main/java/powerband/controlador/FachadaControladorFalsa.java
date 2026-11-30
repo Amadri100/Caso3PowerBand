@@ -41,6 +41,7 @@ public final class FachadaControladorFalsa implements FachadaControlador {
     private boolean conectado;
     private boolean grabando;
     private boolean reproduciendo;
+    private volatile boolean modoDescubrimientoTableta = true;
 
     @Override
     public boolean conectar() {
@@ -86,6 +87,11 @@ public final class FachadaControladorFalsa implements FachadaControlador {
 
     @Override
     public void establecerModoDescubrimientoTableta(boolean activo) {
+        modoDescubrimientoTableta = activo;
+    }
+
+    public boolean modoDescubrimientoTableta() {
+        return modoDescubrimientoTableta;
     }
 
     @Override
