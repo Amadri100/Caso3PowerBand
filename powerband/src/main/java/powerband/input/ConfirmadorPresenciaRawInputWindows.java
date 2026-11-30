@@ -1,6 +1,5 @@
 package powerband.input;
 
-import java.util.List;
 import java.util.Objects;
 
 import powerband.logging.Log;
@@ -41,10 +40,15 @@ public final class ConfirmadorPresenciaRawInputWindows
                 intento <= Constantes.INTENTOS_VERIFICACION_TABLETA;
                 intento++) {
             try {
-                List<IdentidadTabletaRawInput> dispositivos =
+                ResultadoEnumeracionRawInput enumeracion =
                         proveedor.listarIdentidades();
+                if (enumeracion.estado()
+                        == EstadoEnumeracionRawInput.ERROR_VERIFICACION) {
+                    ultimo = ResultadoVerificacionTableta.ERROR_VERIFICACION;
+                    return ultimo;
+                }
                 ultimo = correlacionador.correlacionar(
-                        identidad, dispositivos);
+                        identidad, enumeracion.identidades());
                 if (ultimo != ResultadoVerificacionTableta.NO_ENCONTRADA_CONFIRMADA) {
                     return ultimo;
                 }
@@ -56,11 +60,6 @@ public final class ConfirmadorPresenciaRawInputWindows
                 Thread.currentThread().interrupt();
                 LoggerPowerBand.getInstance().registrar(Log.error(
                         "Verificacion Raw Input interrumpida",
-                        OrigenLog.INPUT, excepcion));
-                return ResultadoVerificacionTableta.ERROR_VERIFICACION;
-            } catch (RuntimeException excepcion) {
-                LoggerPowerBand.getInstance().registrar(Log.error(
-                        "Error al verificar la tableta con Raw Input",
                         OrigenLog.INPUT, excepcion));
                 return ResultadoVerificacionTableta.ERROR_VERIFICACION;
             }

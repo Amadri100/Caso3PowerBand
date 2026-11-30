@@ -14,6 +14,7 @@ import com.sun.jna.ptr.IntByReference;
 
 import powerband.input.IdentidadTabletaRawInput;
 import powerband.input.ProveedorIdentidadesRawInput;
+import powerband.input.ResultadoEnumeracionRawInput;
 import powerband.logging.Log;
 import powerband.logging.LoggerPowerBand;
 import powerband.logging.OrigenLog;
@@ -37,13 +38,18 @@ public final class ProveedorIdentidadesWindows
     }
 
     @Override
-    public List<IdentidadTabletaRawInput> listarIdentidades() {
+    public ResultadoEnumeracionRawInput listarIdentidades() {
         try {
             IntByReference cantidad = new IntByReference(0);
             int resultadoInicial = api.GetRawInputDeviceList(
                     null, cantidad, new WinUser.RAWINPUTDEVICELIST().sizeof());
-            if (resultadoInicial == -1 || cantidad.getValue() <= 0) {
-                return List.of();
+            // -1 es un error de Windows/JNA; cantidad cero es una lista válida vacía.
+            if (resultadoInicial == -1) {
+                registrarError("No se pudo consultar la lista Raw Input");
+                return ResultadoEnumeracionRawInput.error();
+            }
+            if (cantidad.getValue() <= 0) {
+                return ResultadoEnumeracionRawInput.validada(List.of());
             }
 
             WinUser.RAWINPUTDEVICELIST[] dispositivos =
@@ -54,9 +60,10 @@ public final class ProveedorIdentidadesWindows
                     dispositivos,
                     cantidad,
                     dispositivos[0].sizeof());
+            // Si la segunda llamada falla, no se publica una lista parcial.
             if (resultado == -1) {
-                throw new IllegalStateException(
-                        "No se pudo enumerar la lista Raw Input");
+                registrarError("No se pudo enumerar la lista Raw Input");
+                return ResultadoEnumeracionRawInput.error();
             }
 
             List<IdentidadTabletaRawInput> identidades = new ArrayList<>();
@@ -71,18 +78,27 @@ public final class ProveedorIdentidadesWindows
                     identidades.add(identidad);
                 }
             }
-            return List.copyOf(identidades);
+            return ResultadoEnumeracionRawInput.validada(
+                    identidades);
         } catch (RuntimeException | LinkageError fallo) {
-            LoggerPowerBand.getInstance().registrar(Log.error(
-                    "No se pudo enumerar dispositivos Raw Input",
-                    OrigenLog.INPUT, fallo));
-            throw new IllegalStateException(
-                    "No se pudo enumerar dispositivos Raw Input", fallo);
+            registrarError("No se pudo enumerar dispositivos Raw Input", fallo);
+            return ResultadoEnumeracionRawInput.error();
         }
+    }
+
+    private static void registrarError(String mensaje) {
+        LoggerPowerBand.getInstance().registrar(Log.error(
+                mensaje, OrigenLog.INPUT, null));
+    }
+
+    private static void registrarError(String mensaje, Throwable causa) {
+        LoggerPowerBand.getInstance().registrar(Log.error(
+                mensaje, OrigenLog.INPUT, causa));
     }
 
     private IdentidadTabletaRawInput leerIdentidad(Pointer handle) {
         IntByReference tamanioNombre = new IntByReference(0);
+        // Con datos=nulo, Windows/JNA actualiza tamanioNombre con la longitud necesaria.
         int primeraConsulta = api.GetRawInputDeviceInfoW(
                 handle, RIDI_DEVICENAME, Pointer.NULL, tamanioNombre);
         if (primeraConsulta == -1 || tamanioNombre.getValue() <= 0) {
@@ -92,6 +108,7 @@ public final class ProveedorIdentidadesWindows
         try (Memory nombre = new Memory(tamanioNombre.getValue())) {
             int segundaConsulta = api.GetRawInputDeviceInfoW(
                     handle, RIDI_DEVICENAME, nombre, tamanioNombre);
+            // -1 indica fallo; no se interpreta una cadena parcial o incompleta.
             if (segundaConsulta == -1) {
                 return null;
             }

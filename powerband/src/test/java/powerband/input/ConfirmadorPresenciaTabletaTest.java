@@ -14,7 +14,7 @@ class ConfirmadorPresenciaTabletaTest {
         AtomicInteger consultas = new AtomicInteger();
         ProveedorIdentidadesRawInput proveedor = () -> {
             consultas.incrementAndGet();
-            return List.of();
+            return ResultadoEnumeracionRawInput.validada(List.of());
         };
         ConfirmadorPresenciaRawInputWindows confirmador =
                 new ConfirmadorPresenciaRawInputWindows(
@@ -45,15 +45,16 @@ class ConfirmadorPresenciaTabletaTest {
                         "056A",
                         "0374",
                         null);
-        ProveedorIdentidadesRawInput proveedor = () -> List.of(
-                new IdentidadTabletaRawInput(
-                        "\\\\?\\HID#VID_056A&PID_0374&COL01"
-                                + "#SERIAL-1&1&0&0000",
-                        "SERIAL-1",
-                        "056A",
-                        "0374",
-                        "",
-                        true));
+        ProveedorIdentidadesRawInput proveedor =
+                () -> ResultadoEnumeracionRawInput.validada(List.of(
+                        new IdentidadTabletaRawInput(
+                                "\\\\?\\HID#VID_056A&PID_0374&COL01"
+                                        + "#SERIAL-1&1&0&0000",
+                                "SERIAL-1",
+                                "056A",
+                                "0374",
+                                "",
+                                true)));
 
         ConfirmadorPresenciaRawInputWindows confirmador =
                 new ConfirmadorPresenciaRawInputWindows(
@@ -70,6 +71,26 @@ class ConfirmadorPresenciaTabletaTest {
     void laImplementacionConservadoraNuncaConfirmaDesconexion() {
         ConfirmadorPresenciaTableta confirmador =
                 new ConfirmadorPresenciaConservador();
+        IdentidadTabletaJPen identidad = IdentidadTabletaJPen.desdePen(
+                "tableta:lapiz",
+                "lapiz",
+                "Lapiz");
+
+        assertEquals(
+                ResultadoVerificacionTableta.ERROR_VERIFICACION,
+                confirmador.verificar(identidad));
+    }
+
+    @Test
+    void unResultadoDeEnumeracionConErrorProduceVerificacionConError() {
+        ProveedorIdentidadesRawInput proveedor =
+                () -> ResultadoEnumeracionRawInput.error();
+        ConfirmadorPresenciaRawInputWindows confirmador =
+                new ConfirmadorPresenciaRawInputWindows(
+                        proveedor,
+                        new CorrelacionadorTableta(),
+                        milisegundos -> {});
+
         IdentidadTabletaJPen identidad = IdentidadTabletaJPen.desdePen(
                 "tableta:lapiz",
                 "lapiz",
