@@ -2,6 +2,8 @@ package powerband.ui;
 
 public enum Vista {
         INICIO("Inicio", "Accesos a las áreas de trabajo.", ""),
+        ESPACIO_TRABAJO("Espacio de trabajo",
+                "Estado de los instrumentos y zona de escritura.", ""),
         CONEXION("Conexión",
                 "Conexión de dispositivos y sintetizadores.", "T-232"),
         INSTRUMENTOS("Instrumentos",

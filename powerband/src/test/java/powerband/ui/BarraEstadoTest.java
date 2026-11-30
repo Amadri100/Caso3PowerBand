@@ -11,6 +11,8 @@ import java.util.function.BiFunction;
 import java.lang.reflect.Method;
 
 import javax.swing.SwingUtilities;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 
 import org.junit.jupiter.api.Test;
 
@@ -41,6 +43,9 @@ public class BarraEstadoTest {
                 return List.of();
             }
             if (metodo.getName().equals("opcionesConfigurables")) {
+                return Map.of();
+            }
+            if (Map.class.isAssignableFrom(metodo.getReturnType())) {
                 return Map.of();
             }
             if (metodo.getReturnType() == boolean.class) {
@@ -83,6 +88,9 @@ public class BarraEstadoTest {
             if (metodo.getName().equals("opcionesConfigurables")) {
                 return Map.of();
             }
+            if (Map.class.isAssignableFrom(metodo.getReturnType())) {
+                return Map.of();
+            }
             if (metodo.getReturnType() == boolean.class) {
                 return false;
             }
@@ -121,18 +129,40 @@ public class BarraEstadoTest {
                         barraReferencia.get().etiquetaEstado().getText()));
 
         CountDownLatch errorActualizado = new CountDownLatch(1);
-        SwingUtilities.invokeAndWait(() -> {
-            barraReferencia.get().etiquetaError()
-                    .addPropertyChangeListener("text", evento ->
-                            errorActualizado.countDown());
-        });
+        SwingUtilities.invokeAndWait(() ->
+                barraReferencia.get().etiquetaError()
+                        .getDocument().addDocumentListener(
+                                new DocumentListener() {
+                                    @Override
+                                    public void insertUpdate(
+                                            DocumentEvent evento) {
+                                        errorActualizado.countDown();
+                                    }
+
+                                    @Override
+                                    public void removeUpdate(
+                                            DocumentEvent evento) {
+                                        errorActualizado.countDown();
+                                    }
+
+                                    @Override
+                                    public void changedUpdate(
+                                            DocumentEvent evento) {
+                                        errorActualizado.countDown();
+                                    }
+                                }));
         observador.get().errorNotificado(
-                "No se pudo conectar", new IllegalStateException());
+                "No se pudo conectar. ".repeat(18),
+                new IllegalStateException());
         assertTrue(errorActualizado.await(5, TimeUnit.SECONDS));
         SwingUtilities.invokeAndWait(() -> {
             assertEquals(
-                    "Error: No se pudo conectar",
+                    "Error: " + "No se pudo conectar. ".repeat(18),
                     barraReferencia.get().etiquetaError().getText());
+            assertEquals(
+                    3, barraReferencia.get().etiquetaError().getRows());
+            assertTrue(
+                    barraReferencia.get().etiquetaError().getLineWrap());
             observador.get().estadoCambiado(
                     EstadoControlador.CONECTADO);
         });
@@ -143,7 +173,7 @@ public class BarraEstadoTest {
                     "Estado: Conectado",
                     barraReferencia.get().etiquetaEstado().getText());
             assertEquals(
-                    "Error: No se pudo conectar",
+                    "Error: " + "No se pudo conectar. ".repeat(18),
                     barraReferencia.get().etiquetaError().getText());
             estadoConectado.countDown();
         });
@@ -171,6 +201,9 @@ public class BarraEstadoTest {
                 return List.of();
             }
             if (metodo.getName().equals("opcionesConfigurables")) {
+                return Map.of();
+            }
+            if (Map.class.isAssignableFrom(metodo.getReturnType())) {
                 return Map.of();
             }
             if (List.class.isAssignableFrom(metodo.getReturnType())) {

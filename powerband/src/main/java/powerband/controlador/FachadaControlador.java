@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import powerband.util.DispositivoEntrada;
+import powerband.input.EstadoEntrada;
 import powerband.sintetizadores.IdSintetizador;
 
 public interface FachadaControlador {
@@ -20,6 +21,14 @@ public interface FachadaControlador {
     public Component superficieTableta();
 
     public void establecerModoDescubrimientoTableta(boolean activo);
+
+    public boolean modoDescubrimientoTableta();
+
+    public Map<String, EstadoEntrada> estadosEntradas();
+
+    public void establecerMicrofonoSilenciado(boolean silenciado);
+
+    public boolean microfonoSilenciado();
 
     public boolean asignarDispositivo(String instrumentoId, String dispositivoId);
 

@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
 
@@ -29,6 +30,78 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ControladorDispositivosTest {
+
+    @Test
+    void noIniciaEntradasSinDispositivoYLasIniciaAlAsignarlasConectado()
+            throws Exception {
+        BusComandos bus = new BusComandos();
+        Microfono microfono = new Microfono(null, bus);
+        Control control = new Control(null, bus);
+        Tableta tableta = new Tableta(null, bus);
+        AtomicInteger iniciosMicrofono = new AtomicInteger();
+        AtomicInteger iniciosControl = new AtomicInteger();
+        AtomicInteger iniciosTableta = new AtomicInteger();
+        EntradaMicrofono entradaMicrofono =
+                new EntradaMicrofono(microfono) {
+                    @Override
+                    public void iniciar() {
+                        iniciosMicrofono.incrementAndGet();
+                    }
+
+                    @Override
+                    public boolean seleccionarDispositivo(String id) {
+                        return true;
+                    }
+                };
+        EntradaControl entradaControl = new EntradaControl(control) {
+            @Override
+            public void iniciar() {
+                iniciosControl.incrementAndGet();
+            }
+
+            @Override
+            public boolean seleccionarDispositivo(String id) {
+                return true;
+            }
+        };
+        EntradaTableta entradaTableta = new EntradaTableta(tableta) {
+            @Override
+            public void iniciar() {
+                iniciosTableta.incrementAndGet();
+            }
+
+            @Override
+            public boolean seleccionarDispositivo(String id) {
+                return true;
+            }
+        };
+        List<String> errores = new ArrayList<>();
+        ControladorDispositivos controlador = new ControladorDispositivos(
+                microfono, control, tableta,
+                entradaMicrofono, entradaControl, entradaTableta,
+                new HashMap<>(),
+                instrumento -> instrumento.equals("microfono")
+                        ? List.of(new DispositivoEntrada("audio", "Audio"))
+                        : List.of(),
+                (mensaje, causa) -> errores.add(mensaje),
+                (entrada, motivo, causa) -> { });
+
+        try {
+            controlador.iniciar();
+
+            assertEquals(0, iniciosMicrofono.get());
+            assertEquals(0, iniciosControl.get());
+            assertEquals(0, iniciosTableta.get());
+            assertTrue(errores.isEmpty());
+
+            assertTrue(controlador.asignarDispositivo(
+                    "microfono", "audio"));
+            assertEquals(1, iniciosMicrofono.get());
+            assertEquals(0, iniciosControl.get());
+        } finally {
+            controlador.liberar(null);
+        }
+    }
 
     @Test
     void iniciarAsignaPianoPredeterminadoAlControl() throws Exception {

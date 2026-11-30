@@ -16,6 +16,7 @@ import powerband.input.EventoControl;
 import powerband.input.TipoComponenteControl;
 import powerband.util.Constantes;
 import powerband.util.ConstantesNotas;
+import powerband.util.Configuraciones;
 
 public class Control extends Instrumento {
 
@@ -225,7 +226,7 @@ public class Control extends Instrumento {
             ParametrosNota parametros = new ParametrosNota(
                     nota,
                     null,
-                    Constantes.AMPLITUD_GENERAL_DEFECTO);
+                    amplitudConfigurada());
             if (!iniciarNota(voiceId, parametros)) {
                 return null;
             }
@@ -434,7 +435,7 @@ public class Control extends Instrumento {
     }
 
     public double amplitudActual() {
-        double amplitud = Constantes.AMPLITUD_GENERAL_DEFECTO
+        double amplitud = amplitudConfigurada()
                 + presionGatilloDerecho
                         * Constantes.AMPLITUD_INCREMENTO_GATILLO_DERECHO
                 - presionGatilloIzquierdo
@@ -475,5 +476,10 @@ public class Control extends Instrumento {
             throw new IllegalArgumentException(
                     "El " + nombre + " del control debe estar entre 0 y 1");
         }
+    }
+
+    private static double amplitudConfigurada() {
+        return ((Number) Configuraciones.getInstance().getOpcion(
+                Constantes.OPCION_AMPLITUD_GENERAL)).doubleValue();
     }
 }

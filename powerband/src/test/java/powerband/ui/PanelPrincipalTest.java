@@ -45,6 +45,9 @@ public class PanelPrincipalTest {
             assertInstanceOf(
                     PanelInstrumentos.class,
                     panel.panelVista(Vista.INSTRUMENTOS));
+            assertInstanceOf(
+                    PanelEspacioTrabajo.class,
+                    panel.panelVista(Vista.ESPACIO_TRABAJO));
         });
 
         esperarDisponible(

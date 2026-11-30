@@ -15,6 +15,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import powerband.logging.LoggerPowerBand;
+import powerband.util.Configuraciones;
+import powerband.util.Constantes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -185,6 +187,48 @@ class EntradaTest {
         assertThrows(IllegalArgumentException.class,
                 () -> EntradaMicrofono.normalizarAmplitud(
                         Double.NaN));
+    }
+
+    @Test
+    void microfonoIgnoraAmplitudBajoUmbralConfigurado() {
+        Configuraciones configuraciones = Configuraciones.getInstance();
+        Object umbralAnterior = configuraciones.getOpcion(
+                Constantes.OPCION_UMBRAL_MICROFONO);
+        AtomicInteger eventos = new AtomicInteger();
+        EntradaMicrofono entrada = new EntradaMicrofono(
+                null,
+                (frecuencia, amplitud) -> eventos.incrementAndGet(),
+                null);
+        try {
+            configuraciones.setOpcion(
+                    Constantes.OPCION_UMBRAL_MICROFONO, 0.2);
+
+            entrada.procesarFrecuencia(440.0, 0.19);
+            entrada.procesarFrecuencia(440.0, 0.2);
+
+            assertEquals(1, eventos.get());
+        } finally {
+            entrada.close();
+            configuraciones.setOpcion(
+                    Constantes.OPCION_UMBRAL_MICROFONO,
+                    umbralAnterior);
+        }
+    }
+
+    @Test
+    void microfonoSilenciadoNoPublicaNuevasNotas() {
+        AtomicInteger eventos = new AtomicInteger();
+        EntradaMicrofono entrada = new EntradaMicrofono(
+                null,
+                (frecuencia, amplitud) -> eventos.incrementAndGet(),
+                null);
+
+        entrada.establecerSilencio(true);
+        entrada.procesarFrecuencia(440.0, 0.8);
+
+        assertTrue(entrada.silenciado());
+        assertEquals(0, eventos.get());
+        entrada.close();
     }
 
     @Test

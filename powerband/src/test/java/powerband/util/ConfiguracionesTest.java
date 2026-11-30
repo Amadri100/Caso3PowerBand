@@ -16,6 +16,8 @@ class ConfiguracionesTest {
         assertEquals(Constantes.HOST_DEFECTO, configuraciones.getHost());
         assertEquals(Constantes.PUERTO_DEFECTO, configuraciones.getPuerto());
         assertEquals(Boolean.FALSE, configuraciones.getOpcion(Constantes.OPCION_DEBUG_LOG));
+        assertEquals(Constantes.UMBRAL_MICROFONO_DEFECTO,
+                configuraciones.getOpcion(Constantes.OPCION_UMBRAL_MICROFONO));
     }
 
     @Test
@@ -51,6 +53,23 @@ class ConfiguracionesTest {
                 () -> configuraciones.setOpcion(Constantes.OPCION_DEBUG_LOG, "true"));
         assertThrows(IllegalArgumentException.class,
                 () -> configuraciones.eliminarOpcion(Constantes.OPCION_DEBUG_LOG));
+    }
+
+    @Test
+    void validaElUmbralConfigurableDelMicrofono() {
+        Configuraciones configuraciones = new Configuraciones();
+
+        configuraciones.setOpcion(
+                Constantes.OPCION_UMBRAL_MICROFONO, 0.15);
+
+        assertEquals(0.15, configuraciones.getOpcion(
+                Constantes.OPCION_UMBRAL_MICROFONO));
+        assertThrows(IllegalArgumentException.class,
+                () -> configuraciones.setOpcion(
+                        Constantes.OPCION_UMBRAL_MICROFONO, 1.1));
+        assertThrows(IllegalArgumentException.class,
+                () -> configuraciones.eliminarOpcion(
+                        Constantes.OPCION_UMBRAL_MICROFONO));
     }
 
     @Test

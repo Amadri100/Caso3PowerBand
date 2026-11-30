@@ -1,0 +1,95 @@
+package powerband.instrumentos;
+
+import org.junit.jupiter.api.Test;
+
+import powerband.comandos.BusComandos;
+import powerband.sintetizadores.IdSintetizador;
+import powerband.sintetizadores.ParametrosNota;
+import powerband.sintetizadores.Sintetizador;
+import powerband.util.Constantes;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class MicrofonoTest {
+
+    @Test
+    void finalizaLaVozTrasSilencioYMuteLaDetieneInmediatamente() {
+        SintetizadorFalso sintetizador = new SintetizadorFalso();
+        Microfono microfono = new Microfono(sintetizador, new BusComandos());
+        try {
+            microfono.convertirFrecuencia(440.0, 0.8);
+            assertTrue(microfono.vozActiva());
+
+            microfono.procesarSilencio();
+            microfono.finalizarVozTrasEspera();
+
+            assertFalse(microfono.vozActiva());
+            assertEquals(1, sintetizador.finalizaciones);
+
+            microfono.convertirFrecuencia(440.0, 0.8);
+            microfono.establecerSilencio(true);
+
+            assertFalse(microfono.vozActiva());
+            assertEquals(2, sintetizador.finalizaciones);
+            microfono.convertirFrecuencia(440.0, 0.8);
+            assertEquals(2, sintetizador.inicios);
+        } finally {
+            microfono.restablecerAFabrica();
+        }
+    }
+
+    @Test
+    void permiteVolverAProgramarLaLiberacionTrasRestablecerse() {
+        SintetizadorFalso sintetizador = new SintetizadorFalso();
+        Microfono microfono = new Microfono(sintetizador, new BusComandos());
+        try {
+            microfono.restablecerAFabrica();
+            microfono.reemplazarSintetizador(sintetizador);
+
+            microfono.convertirFrecuencia(440.0, 0.8);
+            microfono.procesarSilencio();
+            microfono.finalizarVozTrasEspera();
+
+            assertFalse(microfono.vozActiva());
+            assertEquals(1, sintetizador.finalizaciones);
+        } finally {
+            microfono.restablecerAFabrica();
+        }
+    }
+
+    private static final class SintetizadorFalso implements Sintetizador {
+
+        private boolean vozActiva;
+        private int inicios;
+        private int finalizaciones;
+
+        @Override
+        public IdSintetizador id() {
+            return IdSintetizador.PIANO;
+        }
+
+        @Override
+        public void iniciar(String voiceId, ParametrosNota parametros) {
+            vozActiva = true;
+            inicios++;
+        }
+
+        @Override
+        public void finalizar(String voiceId) {
+            vozActiva = false;
+            finalizaciones++;
+        }
+
+        @Override
+        public boolean tieneVoz(String voiceId) {
+            return vozActiva;
+        }
+
+        @Override
+        public void liberarTodasLasNotas() {
+            vozActiva = false;
+        }
+    }
+}

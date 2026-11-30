@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import powerband.util.DispositivoEntrada;
 
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 public class EntradaTableroDeteccionTest {
@@ -23,7 +24,16 @@ public class EntradaTableroDeteccionTest {
         try {
             Thread.sleep(500);
             
-            List<DispositivoEntrada> tabletas = entrada.dispositivosCompatibles();
+            List<DispositivoEntrada> tabletas;
+            try {
+                tabletas = entrada.dispositivosCompatibles();
+            } catch (IllegalStateException fallo) {
+                assumeTrue(
+                        !String.valueOf(fallo.getMessage())
+                                .startsWith("No se pudo iniciar Wintab"),
+                        fallo.getMessage());
+                throw fallo;
+            }
             assertNotNull(tabletas, "La lista de tabletas no debe ser null");
             
             System.out.println("Tabletas detectadas: " + tabletas.size());

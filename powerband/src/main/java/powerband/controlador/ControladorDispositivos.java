@@ -23,6 +23,7 @@ import powerband.input.Entrada;
 import powerband.input.EntradaControl;
 import powerband.input.EntradaMicrofono;
 import powerband.input.EntradaTableta;
+import powerband.input.EstadoEntrada;
 import powerband.input.ObservadorDesconexion;
 import powerband.input.ResultadoVerificacionTableta;
 import powerband.instrumentos.Control;
@@ -152,6 +153,26 @@ final class ControladorDispositivos {
         entradaTableta.establecerModoDescubrimiento(activo);
     }
 
+    boolean modoDescubrimientoTableta() {
+        return entradaTableta.modoDescubrimiento();
+    }
+
+    Map<String, EstadoEntrada> estadosEntradas() {
+        Map<String, EstadoEntrada> estados = new LinkedHashMap<>();
+        estados.put("microfono", entradaMicrofono.estado());
+        estados.put("control", entradaControl.estado());
+        estados.put("tableta", entradaTableta.estado());
+        return Collections.unmodifiableMap(estados);
+    }
+
+    void establecerMicrofonoSilenciado(boolean silenciado) {
+        entradaMicrofono.establecerSilencio(silenciado);
+    }
+
+    boolean microfonoSilenciado() {
+        return entradaMicrofono.silenciado();
+    }
+
     boolean asignarDispositivo(String instrumentoId, String dispositivoId) {
         if (instrumentoId == null || !INSTRUMENTOS.contains(instrumentoId) || dispositivoId == null
                 || dispositivoId.isBlank()) {
@@ -192,8 +213,10 @@ final class ControladorDispositivos {
                 version = versionesDesconexion.getOrDefault(instrumentoId, 0L);
             }
             Entrada entrada = entrada(instrumentoId);
-            boolean reiniciar = entrada.estaActiva() && !dispositivoId.equals(anterior)
-                    && !"tableta".equals(instrumentoId);
+            boolean estabaActiva = entrada.estaActiva();
+            boolean reiniciar = estabaActiva
+                    && !dispositivoId.equals(anterior);
+            boolean iniciarDespues = !estabaActiva && bandClient != null;
             try {
                 if (reiniciar) {
                     entrada.detener();
@@ -207,9 +230,6 @@ final class ControladorDispositivos {
                                 "El dispositivo ya no está disponible");
                     }
                 }
-                if (reiniciar) {
-                    entrada.iniciar();
-                }
                 synchronized (bloqueoAsignaciones) {
                     if (versionesDesconexion.getOrDefault(instrumentoId, 0L) != version) {
                         return asignacionInvalida("La entrada se desconectó durante la asignación");
@@ -217,10 +237,18 @@ final class ControladorDispositivos {
                     asignacionesDispositivo.put(instrumentoId, dispositivoId);
                     versionesDesconexion.merge(instrumentoId, 1L, Long::sum);
                 }
+                if (reiniciar || iniciarDespues) {
+                    entrada.iniciar();
+                }
                 iniciarMonitor();
                 return true;
             } catch (RuntimeException excepcion) {
                 synchronized (bloqueoAsignaciones) {
+                    if (anterior == null) {
+                        asignacionesDispositivo.remove(instrumentoId);
+                    } else {
+                        asignacionesDispositivo.put(instrumentoId, anterior);
+                    }
                     if (versionesDesconexion.getOrDefault(instrumentoId, 0L) == version) {
                         try {
                             if (anterior == null) {
@@ -455,9 +483,17 @@ final class ControladorDispositivos {
 
     void iniciar() throws IOException {
         asegurarSintetizadores();
-        entradaMicrofono.iniciar();
-        entradaControl.iniciar();
-        entradaTableta.iniciar();
+        synchronized (bloqueoAsignaciones) {
+            if (asignacionesDispositivo.containsKey("microfono")) {
+                entradaMicrofono.iniciar();
+            }
+            if (asignacionesDispositivo.containsKey("control")) {
+                entradaControl.iniciar();
+            }
+            if (asignacionesDispositivo.containsKey("tableta")) {
+                entradaTableta.iniciar();
+            }
+        }
         if (bandClient != null) {
             bandClient.playConnectionTone();
         }

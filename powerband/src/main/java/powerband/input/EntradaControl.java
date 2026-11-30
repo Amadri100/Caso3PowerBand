@@ -291,10 +291,15 @@ public class EntradaControl extends Entrada {
                     "No se encontro el dispositivo de control configurado");
         }
 
+        boolean conectada = false;
         while (estaActiva()) {
             boolean responde;
             synchronized (actual) {
                 responde = actual.poll();
+                if (responde && !conectada) {
+                    marcarConectada();
+                    conectada = true;
+                }
                 EventQueue cola = actual.getEventQueue();
                 Event evento = new Event();
                 while (responde && cola.getNextEvent(evento)) {

@@ -1,11 +1,12 @@
 package powerband.ui;
 
-import java.awt.FlowLayout;
+import java.awt.BorderLayout;
 import java.util.Objects;
 
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
@@ -20,16 +21,15 @@ public final class BarraEstado extends JPanel
     private final JLabel etiquetaEstado = new JLabel(
             "Estado: esperando notificación",
             SwingConstants.LEFT);
-    private final JLabel etiquetaError = new JLabel(
-            "Sin errores",
-            SwingConstants.LEFT);
+    private final JTextArea etiquetaError = new JTextArea(
+            "Sin errores", ConstantesGUI.LINEAS_ZONA_ERROR,
+            ConstantesGUI.COLUMNAS_ZONA_ERROR);
     private boolean registrada;
 
     public BarraEstado(FachadaControlador controlador) {
         this.controlador = Objects.requireNonNull(
                 controlador, "controlador");
-        setLayout(new FlowLayout(
-                FlowLayout.LEFT,
+        setLayout(new BorderLayout(
                 ConstantesGUI.ESPACIADO_TARJETAS,
                 ConstantesGUI.ESPACIADO_INTERIOR_TARJETA_VERTICAL));
         setBackground(ConstantesGUI.COLOR_BARRA);
@@ -45,8 +45,13 @@ public final class BarraEstado extends JPanel
         etiquetaEstado.setForeground(ConstantesGUI.COLOR_BLANCO);
         etiquetaError.setForeground(
                 ConstantesGUI.COLOR_TEXTO_MENU_INACTIVO);
-        add(etiquetaEstado);
-        add(etiquetaError);
+        etiquetaError.setEditable(false);
+        etiquetaError.setFocusable(false);
+        etiquetaError.setLineWrap(true);
+        etiquetaError.setWrapStyleWord(true);
+        etiquetaError.setOpaque(false);
+        add(etiquetaEstado, BorderLayout.NORTH);
+        add(etiquetaError, BorderLayout.CENTER);
 
         registrar();
     }
@@ -78,7 +83,7 @@ public final class BarraEstado extends JPanel
         return etiquetaEstado;
     }
 
-    protected JLabel etiquetaError() {
+    protected JTextArea etiquetaError() {
         return etiquetaError;
     }
 
@@ -99,6 +104,7 @@ public final class BarraEstado extends JPanel
             case INICIAL -> "Inicial";
             case CONECTANDO -> "Conectando";
             case CONECTADO -> "Conectado";
+            case DESCONECTANDO -> "Desconectando";
             case GRABANDO -> "Grabando";
             case REPRODUCIENDO -> "Reproduciendo";
             case ERROR -> "Error";

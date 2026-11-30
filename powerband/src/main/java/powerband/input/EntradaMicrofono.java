@@ -23,6 +23,7 @@ import be.tarsos.dsp.io.jvm.JVMAudioInputStream;
 import be.tarsos.dsp.pitch.PitchProcessor;
 
 import powerband.instrumentos.Microfono;
+import powerband.util.Configuraciones;
 import powerband.util.Constantes;
 import powerband.util.DispositivoEntrada;
 
@@ -31,6 +32,7 @@ public class EntradaMicrofono extends Entrada {
     private volatile AudioDispatcher dispatcher;
     private volatile TargetDataLine linea;
     private volatile String dispositivoSeleccionado;
+    private volatile boolean silenciado;
     private final Microfono microfono;
     private final BiConsumer<Double, Double> receptor;
 
@@ -64,6 +66,9 @@ public class EntradaMicrofono extends Entrada {
 
     public void procesarFrecuencia(double frecuenciaHz,
                                    double amplitud) {
+        if (silenciado) {
+            return;
+        }
         validarValor("frecuencia", frecuenciaHz,
                 Constantes.FRECUENCIA_MINIMA_HZ,
                 Constantes.FRECUENCIA_MAXIMA_HZ);
@@ -71,6 +76,12 @@ public class EntradaMicrofono extends Entrada {
             rechazarValor("amplitud", amplitud,
                     Constantes.AMPLITUD_MINIMA,
                     Constantes.AMPLITUD_MAXIMA);
+        }
+        if (amplitud < amplitudMinimaConfigurada()) {
+            if (microfono != null) {
+                microfono.procesarSilencio();
+            }
+            return;
         }
         double amplitudNormalizada = normalizarAmplitud(amplitud);
         if (receptor != null) {
@@ -86,12 +97,24 @@ public class EntradaMicrofono extends Entrada {
             throw new IllegalArgumentException(
                     "La amplitud del microfono debe ser finita");
         }
+
         double ajustada = Math.max(
                 Constantes.AMPLITUD_MINIMA_MICROFONO,
                 Math.min(Constantes.AMPLITUD_MAXIMA_MICROFONO,
                         amplitud));
         return Math.max(Constantes.AMPLITUD_MINIMA,
                 Math.min(Constantes.AMPLITUD_MAXIMA, ajustada));
+    }
+
+    public void establecerSilencio(boolean silenciado) {
+        this.silenciado = silenciado;
+        if (microfono != null) {
+            microfono.establecerSilencio(silenciado);
+        }
+    }
+
+    public boolean silenciado() {
+        return silenciado;
     }
 
     public static List<DispositivoEntrada> dispositivosCompatibles() {
@@ -235,6 +258,7 @@ public class EntradaMicrofono extends Entrada {
                             Constantes.SUPERPOSICION_AUDIO);
                 }
                 dispatcher = actual;
+                marcarConectada();
             } catch (LineUnavailableException | RuntimeException excepcion) {
                 if (linea != null) {
                     linea.close();
@@ -253,19 +277,16 @@ public class EntradaMicrofono extends Entrada {
                 Constantes.TAMANO_BUFFER_AUDIO,
                 (resultado, evento) -> {
                     float frecuencia = resultado.getPitch();
-                    if (frecuencia <= 0.0f || !resultado.isPitched()) {
+                    double rms = evento.getRMS();
+                    if (frecuencia <= 0.0f
+                            || !resultado.isPitched()
+                            || rms < amplitudMinimaConfigurada()) {
                         if (microfono != null) {
                             microfono.procesarSilencio();
                         }
                         return;
                     }
-                    if (frecuencia > 0.0f) {
-                        // Optiene la amplitud en el momento especifico
-                        double rms = Math.max(
-                                Constantes.AMPLITUD_MINIMA,
-                                evento.getRMS());
-                        procesarFrecuencia(frecuencia, rms);
-                    }
+                    procesarFrecuencia(frecuencia, rms);
                 }));
         actual.run();
     }
@@ -282,5 +303,13 @@ public class EntradaMicrofono extends Entrada {
             lineaActual.close();
             linea = null;
         }
+        if (microfono != null) {
+            microfono.finalizarVozTrasEspera();
+        }
+    }
+
+    private static double amplitudMinimaConfigurada() {
+        return ((Number) Configuraciones.getInstance().getOpcion(
+                Constantes.OPCION_UMBRAL_MICROFONO)).doubleValue();
     }
 }

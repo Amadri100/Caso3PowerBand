@@ -66,8 +66,9 @@ public class EntradaTableta extends Entrada {
     }
 
     public synchronized List<DispositivoEntrada> dispositivosCompatibles() {
-        if (!superficie.isShowing()) {
-            throw new IllegalStateException("La superficie de la tableta no esta visible");
+        if (manager == null && !superficie.isShowing()) {
+            throw new IllegalStateException(
+                    "Abre Espacio de trabajo para iniciar la detección de la tableta");
         }
         if (manager == null) {
             try {
@@ -144,6 +145,10 @@ public class EntradaTableta extends Entrada {
 
     public void establecerModoDescubrimiento(boolean activo) {
         modoDescubrimiento = activo;
+    }
+
+    public boolean modoDescubrimiento() {
+        return modoDescubrimiento;
     }
 
     public void registrarObservadorRetiro(Consumer<String> observador) {
@@ -239,6 +244,11 @@ public class EntradaTableta extends Entrada {
 
     @Override
     protected void ejecutarCaptura() throws InterruptedException {
+        if (dispositivoSeleccionado == null) {
+            throw new IllegalStateException(
+                    "No hay una tableta seleccionada");
+        }
+        marcarConectada();
         while (estaActiva()) {
             Thread.sleep(10);
         }

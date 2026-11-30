@@ -18,6 +18,7 @@ import powerband.grabaciones.GrabacionAbierta;
 import powerband.grabaciones.Grabador;
 import powerband.grabaciones.Reproductor;
 import powerband.input.Entrada;
+import powerband.input.EstadoEntrada;
 import powerband.util.DispositivoEntrada;
 import powerband.input.EntradaControl;
 import powerband.input.EntradaMicrofono;
@@ -187,6 +188,9 @@ public final class Controlador implements FachadaControlador {
                 }
                 estadoCambio = estadoActual()
                         != EstadoControlador.INICIAL;
+                if (estadoCambio) {
+                    cambiarEstado(EstadoControlador.DESCONECTANDO);
+                }
                 fallo = desconectarRecursos(null);
             }
             if (estadoCambio) {
@@ -222,6 +226,26 @@ public final class Controlador implements FachadaControlador {
     @Override
     public void establecerModoDescubrimientoTableta(boolean activo) {
         dispositivos.establecerModoDescubrimientoTableta(activo);
+    }
+
+    @Override
+    public boolean modoDescubrimientoTableta() {
+        return dispositivos.modoDescubrimientoTableta();
+    }
+
+    @Override
+    public Map<String, EstadoEntrada> estadosEntradas() {
+        return dispositivos.estadosEntradas();
+    }
+
+    @Override
+    public void establecerMicrofonoSilenciado(boolean silenciado) {
+        dispositivos.establecerMicrofonoSilenciado(silenciado);
+    }
+
+    @Override
+    public boolean microfonoSilenciado() {
+        return dispositivos.microfonoSilenciado();
     }
 
     @Override

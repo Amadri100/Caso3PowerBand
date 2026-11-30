@@ -28,6 +28,8 @@ public final class Constantes {
     public static final String OPCION_DEBUG_LOG = "Información de depuración del log";
     public static final String OPCION_AMPLITUD_GENERAL =
             "Amplitud general de sintetizadores";
+    public static final String OPCION_UMBRAL_MICROFONO =
+            "Umbral de entrada del micrófono";
     public static final String NOMBRE_CONTROL = "control";
     public static final String NOMBRE_MICROFONO = "microfono";
     public static final String NOMBRE_TABLETA = "tableta";
@@ -92,6 +94,7 @@ public final class Constantes {
     public static final int CANALES_AUDIO = 1;
     public static final double AMPLITUD_MINIMA_MICROFONO = 0.75;
     public static final double AMPLITUD_MAXIMA_MICROFONO = 1.25;
+    public static final double UMBRAL_MICROFONO_DEFECTO = 0.02;
     public static final int TIEMPO_ESPERA_MICROFONO_MS = 250;
     public static final String VOICE_ID_MICROFONO = "microfono:voz-principal";
     public static final int INTERVALO_COMPROBACION_DISPOSITIVOS_SEGUNDOS = 2;

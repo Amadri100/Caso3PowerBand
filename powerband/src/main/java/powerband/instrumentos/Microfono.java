@@ -14,9 +14,9 @@ import powerband.util.Constantes;
 public class Microfono extends Instrumento {
 
     private final ScheduledExecutorService temporizador;
-    private final boolean temporizadorPropio;
     private volatile ScheduledFuture<?> finalizacionPendiente;
     private volatile boolean vozActiva;
+    private volatile boolean silenciado;
 
     public Microfono() {
         this(null, new BusComandos());
@@ -28,7 +28,6 @@ public class Microfono extends Instrumento {
 
     public Microfono(Sintetizador sintetizador, BusComandos busComandos) {
         super(Constantes.NOMBRE_MICROFONO, sintetizador, busComandos);
-        this.temporizadorPropio = true;
         this.temporizador = Executors.newSingleThreadScheduledExecutor(
                 tarea -> {
                     Thread hilo = new Thread(tarea, "microfono-finalizacion");
@@ -40,7 +39,6 @@ public class Microfono extends Instrumento {
     public Microfono(Sintetizador sintetizador, BusComandos busComandos,
                      ScheduledExecutorService temporizador) {
         super(Constantes.NOMBRE_MICROFONO, sintetizador, busComandos);
-        this.temporizadorPropio = false;
         if (temporizador == null) {
             throw new IllegalArgumentException(
                     "El temporizador del microfono no puede ser nulo");
@@ -48,8 +46,11 @@ public class Microfono extends Instrumento {
         this.temporizador = temporizador;
     }
 
-    public Comando convertirFrecuencia(double frecuenciaHz,
-                                       double amplitud) {
+    public synchronized Comando convertirFrecuencia(double frecuenciaHz,
+                                                    double amplitud) {
+        if (silenciado) {
+            return null;
+        }
         double amplitudEfectiva = normalizarAmplitud(amplitud);
         double notaMidiDouble = frecuenciaAMidi(frecuenciaHz);
         long notaRedondeada = Math.round(notaMidiDouble);
@@ -115,7 +116,7 @@ public class Microfono extends Instrumento {
                         Math.min(Constantes.AMPLITUD_MAXIMA, ajustada));
     }
 
-    public void procesarSilencio() {
+    public synchronized void procesarSilencio() {
         if (!vozActiva) {
             return;
         }
@@ -126,11 +127,11 @@ public class Microfono extends Instrumento {
                         TimeUnit.MILLISECONDS);
     }
 
-    public boolean vozActiva() {
+    public synchronized boolean vozActiva() {
         return vozActiva;
     }
 
-    public void finalizarVozTrasEspera() {
+    public synchronized void finalizarVozTrasEspera() {
         if (!vozActiva) {
             return;
         }
@@ -140,16 +141,27 @@ public class Microfono extends Instrumento {
         finalizacionPendiente = null;
     }
 
+    public synchronized void establecerSilencio(boolean silenciado) {
+        this.silenciado = silenciado;
+        if (silenciado) {
+            cancelarFinalizacionPendiente();
+            if (vozActiva && finalizarNota(Constantes.VOICE_ID_MICROFONO)) {
+                vozActiva = false;
+            }
+        }
+    }
+
+    public synchronized boolean silenciado() {
+        return silenciado;
+    }
+
     @Override
-    public void restablecerAFabrica() {
+    public synchronized void restablecerAFabrica() {
         cancelarFinalizacionPendiente();
         if (vozActiva) {
             finalizarNota(Constantes.VOICE_ID_MICROFONO);
         }
         vozActiva = false;
-        if (temporizadorPropio) {
-            temporizador.shutdownNow();
-        }
         super.restablecerAFabrica();
     }
 

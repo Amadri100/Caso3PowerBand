@@ -21,6 +21,9 @@ public final class Configuraciones {
         this.opcionesModificables.put(
                 Constantes.OPCION_AMPLITUD_GENERAL,
                 Constantes.AMPLITUD_GENERAL_DEFECTO);
+        this.opcionesModificables.put(
+                Constantes.OPCION_UMBRAL_MICROFONO,
+                Constantes.UMBRAL_MICROFONO_DEFECTO);
     }
 
     public static Configuraciones getInstance() {
@@ -81,12 +84,29 @@ public final class Configuraciones {
             }
             valor = amplitud;
         }
+        if (Constantes.OPCION_UMBRAL_MICROFONO.equals(clave)) {
+            if (!(valor instanceof Number numero)) {
+                throw new IllegalArgumentException(
+                        "El umbral del micrófono debe ser numérico");
+            }
+            double umbral = numero.doubleValue();
+            if (!Double.isFinite(umbral)
+                    || umbral < Constantes.AMPLITUD_MINIMA
+                    || umbral > Constantes.AMPLITUD_MAXIMA) {
+                throw new IllegalArgumentException(
+                        "El umbral del micrófono debe estar entre 0 y 1");
+            }
+            valor = umbral;
+        }
         opcionesModificables.put(requireClave(clave), valor);
     }
 
     public synchronized void eliminarOpcion(String clave) {
-        if (Constantes.OPCION_DEBUG_LOG.equals(clave)) {
-            throw new IllegalArgumentException("No se puede eliminar la opción de depuración");
+        if (Constantes.OPCION_DEBUG_LOG.equals(clave)
+                || Constantes.OPCION_AMPLITUD_GENERAL.equals(clave)
+                || Constantes.OPCION_UMBRAL_MICROFONO.equals(clave)) {
+            throw new IllegalArgumentException(
+                    "No se puede eliminar una opción del sistema");
         }
         opcionesModificables.remove(requireClave(clave));
     }

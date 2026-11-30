@@ -79,6 +79,8 @@ public final class PanelPrincipal extends JPanel {
             JPanel panel;
             if (vista == Vista.INICIO) {
                 panel = crearInicio();
+            } else if (vista == Vista.ESPACIO_TRABAJO) {
+                panel = new PanelEspacioTrabajo(controlador);
             } else if (vista == Vista.CONEXION) {
                 panel = new PanelConexion(controlador);
             } else if (vista == Vista.GRABACION) {
@@ -186,6 +188,7 @@ public final class PanelPrincipal extends JPanel {
                 ConstantesGUI.ESPACIADO_TARJETAS));
         tarjetas.setBackground(ConstantesGUI.COLOR_FONDO);
         List<Vista> areasPrincipales = List.of(
+                Vista.ESPACIO_TRABAJO,
                 Vista.CONEXION,
                 Vista.INSTRUMENTOS,
                 Vista.GRABACION,

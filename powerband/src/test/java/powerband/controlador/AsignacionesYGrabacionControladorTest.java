@@ -129,6 +129,8 @@ class AsignacionesYGrabacionControladorTest {
         List<String> errores = new ArrayList<>();
         fixture.controlador().registrarObservadorEstado(
                 observadorErrores(errores));
+        assertTrue(fixture.controlador().asignarDispositivo(
+                "control", "pad-a"));
         fixture.entradaControl().fallarAlIniciar(true);
 
         assertFalse(fixture.controlador().conectar());
@@ -161,7 +163,7 @@ class AsignacionesYGrabacionControladorTest {
         assertFalse(fixture.entradaControl().estaActiva());
         assertNull(fixture.entradaControl().dispositivoSeleccionado());
         assertTrue(fixture.entradaMicrofono().estaActiva());
-        assertTrue(fixture.entradaTableta().estaActiva());
+        assertFalse(fixture.entradaTableta().estaActiva());
         assertEquals(Map.of("microfono", "pad-a"),
                 controlador.dispositivoPorInstrumento());
         assertEquals(1, errores.size());

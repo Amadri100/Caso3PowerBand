@@ -63,6 +63,9 @@ public class VentanaPrincipalTest {
                             "sintetizadorPorInstrumento")) {
                 return Map.of();
             }
+            if (Map.class.isAssignableFrom(metodo.getReturnType())) {
+                return Map.of();
+            }
             if (metodo.getReturnType() == boolean.class) {
                 return false;
             }
@@ -116,6 +119,9 @@ public class VentanaPrincipalTest {
                             "sintetizadorPorInstrumento")) {
                 return Map.of();
             }
+            if (Map.class.isAssignableFrom(metodo.getReturnType())) {
+                return Map.of();
+            }
             if (metodo.getReturnType() == boolean.class) {
                 return false;
             }
@@ -157,6 +163,9 @@ public class VentanaPrincipalTest {
                             "dispositivoPorInstrumento")
                     || metodo.getName().equals(
                             "sintetizadorPorInstrumento")) {
+                return Map.of();
+            }
+            if (Map.class.isAssignableFrom(metodo.getReturnType())) {
                 return Map.of();
             }
             if (metodo.getReturnType() == boolean.class) {

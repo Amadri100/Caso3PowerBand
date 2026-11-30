@@ -14,6 +14,7 @@ public abstract class Entrada implements AutoCloseable {
 
     private final String nombre;
     private volatile boolean activa;
+    private volatile EstadoEntrada estado = EstadoEntrada.DESCONECTADA;
     private volatile Thread hilo;
     private volatile Consumer<Entrada> callbackDesconexion;
     private volatile Runnable callbackRunnable;
@@ -89,6 +90,7 @@ public abstract class Entrada implements AutoCloseable {
         if (activa) {
             return;
         }
+        estado = EstadoEntrada.CONECTANDO;
         activa = true;
         hilo = new Thread(this::ejecutarHilo,
                 "entrada-" + nombre);
@@ -99,6 +101,9 @@ public abstract class Entrada implements AutoCloseable {
     public void detener() {
         Thread hiloActual;
         synchronized (this) {
+            if (estado != EstadoEntrada.DESCONECTADA) {
+                estado = EstadoEntrada.DESCONECTANDO;
+            }
             activa = false;
             hiloActual = hilo;
             if (hiloActual != null) {
@@ -136,12 +141,18 @@ public abstract class Entrada implements AutoCloseable {
             Thread.currentThread().interrupt();
         }
         if (fallo != null) {
+            estado = EstadoEntrada.DESCONECTADA;
             throw fallo;
         }
+        estado = EstadoEntrada.DESCONECTADA;
     }
 
     public boolean estaActiva() {
         return activa;
+    }
+
+    public EstadoEntrada estado() {
+        return estado;
     }
 
     public void registrarObservadorDesconexion(
@@ -219,6 +230,12 @@ public abstract class Entrada implements AutoCloseable {
     }
 
     protected abstract void ejecutarCaptura() throws Exception;
+
+    protected synchronized void marcarConectada() {
+        if (activa) {
+            estado = EstadoEntrada.CONECTADA;
+        }
+    }
 
     protected void liberarRecursosEspecificos() {
     }

@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Objects;
 
 import powerband.archivos.ValidacionesGenerales;
+import powerband.input.EstadoEntrada;
 import powerband.util.Configuraciones;
 import powerband.util.Constantes;
 import powerband.util.DispositivoEntrada;
@@ -42,6 +43,7 @@ public final class FachadaControladorFalsa implements FachadaControlador {
     private boolean grabando;
     private boolean reproduciendo;
     private volatile boolean modoDescubrimientoTableta = true;
+    private boolean microfonoSilenciado;
 
     @Override
     public boolean conectar() {
@@ -92,6 +94,29 @@ public final class FachadaControladorFalsa implements FachadaControlador {
 
     public boolean modoDescubrimientoTableta() {
         return modoDescubrimientoTableta;
+    }
+
+    @Override
+    public Map<String, EstadoEntrada> estadosEntradas() {
+        Map<String, EstadoEntrada> estados = new LinkedHashMap<>();
+        for (String instrumento : INSTRUMENTOS_EJEMPLO) {
+            EstadoEntrada estadoEntrada = conectado
+                    && asignacionesDispositivo.containsKey(instrumento)
+                    ? EstadoEntrada.CONECTADA
+                    : EstadoEntrada.DESCONECTADA;
+            estados.put(instrumento, estadoEntrada);
+        }
+        return Collections.unmodifiableMap(estados);
+    }
+
+    @Override
+    public void establecerMicrofonoSilenciado(boolean silenciado) {
+        microfonoSilenciado = silenciado;
+    }
+
+    @Override
+    public boolean microfonoSilenciado() {
+        return microfonoSilenciado;
     }
 
     @Override
@@ -166,6 +191,9 @@ public final class FachadaControladorFalsa implements FachadaControlador {
         opciones.put(Constantes.OPCION_AMPLITUD_GENERAL,
                 Configuraciones.getInstance().getOpcion(
                         Constantes.OPCION_AMPLITUD_GENERAL));
+        opciones.put(Constantes.OPCION_UMBRAL_MICROFONO,
+                Configuraciones.getInstance().getOpcion(
+                        Constantes.OPCION_UMBRAL_MICROFONO));
         return Collections.unmodifiableMap(
                 new LinkedHashMap<>(opciones));
     }
@@ -174,7 +202,8 @@ public final class FachadaControladorFalsa implements FachadaControlador {
     public Object consultarOpcion(String clave) {
         validarClaveOpcion(clave);
         if (Constantes.OPCION_DEBUG_LOG.equals(clave)
-                || Constantes.OPCION_AMPLITUD_GENERAL.equals(clave)) {
+                || Constantes.OPCION_AMPLITUD_GENERAL.equals(clave)
+                || Constantes.OPCION_UMBRAL_MICROFONO.equals(clave)) {
             return Configuraciones.getInstance().getOpcion(clave);
         }
         if (!opciones.containsKey(clave)) {
@@ -187,7 +216,8 @@ public final class FachadaControladorFalsa implements FachadaControlador {
     public void establecerOpcion(String clave, Object valor) {
         validarClaveOpcion(clave);
         if (Constantes.OPCION_DEBUG_LOG.equals(clave)
-                || Constantes.OPCION_AMPLITUD_GENERAL.equals(clave)) {
+                || Constantes.OPCION_AMPLITUD_GENERAL.equals(clave)
+                || Constantes.OPCION_UMBRAL_MICROFONO.equals(clave)) {
             Configuraciones.getInstance().setOpcion(clave, valor);
             return;
         }

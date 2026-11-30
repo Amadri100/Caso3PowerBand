@@ -15,6 +15,12 @@ public final class ConstantesGUI {
             new Color(218, 226, 236);
     public static final Color COLOR_BORDE = new Color(218, 224, 232);
     public static final Color COLOR_BLANCO = Color.WHITE;
+    public static final Color COLOR_ESTADO_ESPERA =
+            new Color(205, 132, 35);
+    public static final Color COLOR_ESTADO_CONECTADO =
+            new Color(34, 139, 84);
+    public static final Color COLOR_ESTADO_CONECTANDO =
+            new Color(37, 99, 180);
 
     public static final int ANCHO_BARRA_NAVEGACION = 230;
     public static final int ALTO_BOTON_NAVEGACION = 42;
@@ -26,6 +32,8 @@ public final class ConstantesGUI {
     public static final int COLUMNAS_CAMPO_CONFIGURACION = 20;
     public static final int ANCHO_SUPERFICIE_TABLETA = 360;
     public static final int ALTO_SUPERFICIE_TABLETA = 180;
+    public static final int ANCHO_PANEL_ESTADOS = 250;
+    public static final int INTERVALO_ACTUALIZACION_ESTADOS_MS = 500;
 
     public static final int ESPACIADO_MENU = 4;
     public static final int ESPACIADO_MARCA_MENU = 28;
@@ -36,6 +44,8 @@ public final class ConstantesGUI {
     public static final int ESPACIADO_CUERPO_INICIO = 14;
     public static final int ESPACIADO_INTERIOR_TARJETA_HORIZONTAL = 12;
     public static final int ESPACIADO_INTERIOR_TARJETA_VERTICAL = 8;
+    public static final int LINEAS_ZONA_ERROR = 3;
+    public static final int COLUMNAS_ZONA_ERROR = 72;
 
     public static final int MARGEN_BARRA_SUPERIOR = 24;
     public static final int MARGEN_BARRA_HORIZONTAL = 14;

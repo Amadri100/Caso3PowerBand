@@ -44,10 +44,22 @@ notificando a los observadores.
 ## Dispositivos por instrumento
 
 En **Instrumentos**, seleccione el instrumento, actualice la lista y asigne un
-dispositivo compatible. Para la tableta, mantenga activado **Descubrir lápiz sin
-emitir sonido**, toque la superficie y pulse **Actualizar dispositivos**.
-Después de asignar el lápiz y un sintetizador, desactive el modo de
-descubrimiento para tocar; la captura se limita a la superficie visible.
+dispositivo compatible. La captura solo se inicia para instrumentos con
+dispositivo asignado. Al conectar, las asignaciones de sintetizador se cargan o
+restauran; la pantalla **Espacio de trabajo** muestra el estado resumido de
+cada instrumento y distingue si falta asignar un dispositivo o sintetizador.
+
+Para usar la tableta, abra **Espacio de trabajo** y pulse **Detectar tabletas**
+con la superficie visible. Luego, en **Instrumentos**, seleccione la tableta y
+asigne el lápiz y un sintetizador. Para que suene, desactive **Descubrir tableta
+sin emitir sonido** en Espacio de trabajo; mientras esté activado, la tableta
+se detecta sin generar notas. El área de escritura está en Espacio de trabajo.
+La misma pantalla permite silenciar el micrófono sin detener la captura.
+
+En **Configuración**, ajuste **Umbral de entrada del micrófono** para cambiar
+el nivel RMS mínimo que cuenta como sonido. Si el nivel cae por debajo del
+umbral o deja de detectarse un tono, la nota sostenida se libera tras una pausa
+breve; silenciar el micrófono la libera de inmediato.
 
 Los micrófonos se filtran por soporte para captura PCM de 44,1 kHz, 16 bits y
 un canal. Los controles se filtran por tipo y componentes de JInput. Cuando la
@@ -69,27 +81,31 @@ asignación: vuelva a seleccionarla. Si la identidad resulta ambigua, se
 notifica y no se presume una retirada. JPen/Wintab procesa las notificaciones
 de retirada que reciba, pero puede conservar los lápices observados y no
 garantiza avisar cuando se desconectan: su presencia en la lista no confirma
-que sigan conectados. Al conectar la aplicación, la captura se inicia en
-segundo plano y los fallos posteriores se notifican en la aplicación.
+que sigan conectados. Al conectar la aplicación, la captura de las entradas asignadas se inicia en
+segundo plano; las entradas sin asignar permanecen desconectadas. Los estados
+de conexión y los errores se muestran en la interfaz.
 
 ## Comprobación manual en Windows
 
-Estas pruebas requieren dispositivos físicos y no forman parte de `mvn test`:
+Estas comprobaciones manuales requieren dispositivos físicos y no se validan
+completamente con `mvn test`:
 
 1. Conecte un control, uno o más micrófonos y una tableta con controlador
    Wintab; ejecute `mvn test` desde `powerband` e inicie **PowerBand (Windows)**
-   en VS Code.
+   en VS Code. La prueba automática que consulta JPen se omite si Wintab no
+   está disponible.
 2. En **Instrumentos**, revise cada lista: el control y la tableta no deben
    aparecer en la lista del otro. Seleccione un micrófono, asígnele un
    sintetizador y conecte la aplicación a SuperCollider. Hable o cante y
    verifique que la entrada corresponda al micrófono elegido. Si tiene otro,
    repita con él.
-3. Seleccione **tableta**, mantenga activado el modo de descubrimiento, toque
-   la superficie y actualice la lista. Verifique que no se produzca sonido
-   durante el descubrimiento. Seleccione el lápiz y asígnele un sintetizador.
-4. Desactive el modo de descubrimiento y compruebe que el lápiz produce
-   eventos musicales únicamente dentro de la superficie. Reactive el modo y
-   confirme que deja de producirlos.
+3. En **Espacio de trabajo**, mantenga activado el modo de descubrimiento,
+   toque la superficie y pulse **Detectar tabletas**. Verifique que no se
+   produzca sonido durante el descubrimiento. Después, en **Instrumentos**,
+   seleccione el lápiz y asígnele un sintetizador.
+4. Vuelva a **Espacio de trabajo**, desactive el modo de descubrimiento y
+   compruebe que el lápiz produce eventos musicales únicamente dentro de la
+   superficie. Reactive el modo y confirme que deja de producirlos.
 5. Asigne el control y el micrófono. Tanto con la aplicación conectada como
    desconectada de SuperCollider, retire cada dispositivo por separado y
    espere al menos unos segundos. Compruebe si se notifica, desaparece su

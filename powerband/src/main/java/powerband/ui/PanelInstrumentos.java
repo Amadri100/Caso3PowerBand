@@ -67,6 +67,9 @@ public final class PanelInstrumentos extends JPanel {
     private final ObservadorEstado observador = new ObservadorEstado() {
         @Override
         public void estadoCambiado(EstadoControlador estado) {
+            if (estado == EstadoControlador.CONECTADO) {
+                SwingUtilities.invokeLater(PanelInstrumentos.this::cargarSeleccion);
+            }
         }
 
         @Override
@@ -99,6 +102,8 @@ public final class PanelInstrumentos extends JPanel {
                 controlador, "controlador");
         this.manejadorErrores = Objects.requireNonNull(
                 manejadorErrores, "manejadorErrores");
+        modoDescubrimiento.setSelected(
+                controlador.modoDescubrimientoTableta());
 
         setLayout(new BorderLayout(
                 0, ConstantesGUI.ESPACIADO_INICIO));
@@ -330,23 +335,6 @@ public final class PanelInstrumentos extends JPanel {
         indicaciones.add(estadoTableta, BorderLayout.CENTER);
         indicaciones.add(modoDescubrimiento, BorderLayout.SOUTH);
         panelTableta.add(indicaciones, BorderLayout.NORTH);
-        Component superficie = controlador.superficieTableta();
-        if (superficie != null) {
-            superficie.setPreferredSize(new Dimension(
-                    ConstantesGUI.ANCHO_SUPERFICIE_TABLETA,
-                    ConstantesGUI.ALTO_SUPERFICIE_TABLETA));
-            JPanel contenedorSuperficie = new JPanel(new BorderLayout());
-            contenedorSuperficie.setBackground(ConstantesGUI.COLOR_BLANCO);
-            contenedorSuperficie.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(ConstantesGUI.COLOR_ACENTO, 2),
-                    BorderFactory.createEmptyBorder(
-                            ConstantesGUI.MARGEN_INTERIOR_BARRA_ESTADO,
-                            ConstantesGUI.MARGEN_INTERIOR_BARRA_ESTADO,
-                            ConstantesGUI.MARGEN_INTERIOR_BARRA_ESTADO,
-                            ConstantesGUI.MARGEN_INTERIOR_BARRA_ESTADO)));
-            contenedorSuperficie.add(superficie, BorderLayout.CENTER);
-            panelTableta.add(contenedorSuperficie, BorderLayout.CENTER);
-        }
         panelTableta.setVisible(false);
         panel.add(panelTableta, BorderLayout.SOUTH);
 
@@ -390,6 +378,8 @@ public final class PanelInstrumentos extends JPanel {
         long version = ++versionConsulta;
         panelTableta.setVisible("tableta".equals(instrumento));
         if ("tableta".equals(instrumento)) {
+            modoDescubrimiento.setSelected(
+                    controlador.modoDescubrimientoTableta());
             estadoTableta.setText(modoDescubrimiento.isSelected()
                     ? "Modo descubrimiento activo"
                     : "Área de tableta disponible");
@@ -454,12 +444,6 @@ public final class PanelInstrumentos extends JPanel {
         IdSintetizador sintetizadorAsignado =
                 seleccion.sintetizadorPorInstrumento().get(instrumento);
         selectorSintetizador.setSelectedItem(sintetizadorAsignado);
-        if (sintetizadorAsignado == null
-                && selectorSintetizador.getItemCount() > 0) {
-            selectorSintetizador.setSelectedIndex(0);
-            sintetizadorAsignado = (IdSintetizador)
-                    selectorSintetizador.getSelectedItem();
-        }
         mensajeEstado.setText(seleccion.dispositivos().isEmpty()
                 ? "No hay dispositivos compatibles para " + instrumento + "."
                 : asignado == null
