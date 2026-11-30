@@ -187,18 +187,6 @@ public class EntradaControl extends Entrada {
         }
     }
 
-    public void procesarEvento(double eje, double valor) {
-        validarValor("eje", eje,
-                Constantes.VALOR_MUSICAL_MINIMO,
-                Constantes.VALOR_MUSICAL_MAXIMO);
-        validarValor("valor", valor,
-                Constantes.VALOR_MUSICAL_MINIMO,
-                Constantes.VALOR_MUSICAL_MAXIMO);
-        if (control != null) {
-            control.convertirEvento(eje, valor);
-        }
-    }
-
     public void procesarEvento(EventoControl evento) {
         Objects.requireNonNull(evento, "evento");
         if (control != null) {
@@ -225,15 +213,6 @@ public class EntradaControl extends Entrada {
             componenteId = "control:componente:" + indiceComponente;
         }
         TipoComponenteControl tipo = tipoComponente(componente);
-        double valorNormalizado = tipo == TipoComponenteControl.SOMBRERO
-                ? valor
-                : (componente.isAnalog()
-                        ? NormalizadorEntrada.normalizarCeroUno(valor, -1.0, 1.0)
-                        : valor);
-        double ejeNormalizado = componentes.length == 1
-                ? 0.0
-                : (double) indiceComponente / (componentes.length - 1);
-        procesarEvento(ejeNormalizado, valorNormalizado);
         String dispositivoId = nombreDispositivo;
         if (dispositivoId == null) {
             dispositivoId = dispositivo == null

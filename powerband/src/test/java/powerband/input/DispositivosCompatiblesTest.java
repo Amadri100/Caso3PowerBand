@@ -115,12 +115,12 @@ class DispositivosCompatiblesTest {
     }
 
     @Test
-    void convierteLosComponentesDeControlARangosValidos() {
-        List<List<Double>> muestras = new ArrayList<>();
+    void entregaLosComponentesDeControlComoEventosEstructurados() {
+        List<EventoControl> eventos = new ArrayList<>();
         Control instrumento = new Control() {
             @Override
-            public Comando convertirEvento(double eje, double valor) {
-                muestras.add(List.of(eje, valor));
+            public Comando procesarEvento(EventoControl evento) {
+                eventos.add(evento);
                 return null;
             }
         };
@@ -131,7 +131,10 @@ class DispositivosCompatiblesTest {
         entrada.procesarEvento(new Component[] {eje, boton}, eje, -1.0f);
         entrada.procesarEvento(new Component[] {eje, boton}, boton, 1.0f);
 
-        assertEquals(List.of(List.of(0.0, 0.0), List.of(1.0, 1.0)), muestras);
+        assertEquals(2, eventos.size());
+        assertEquals(TipoComponenteControl.EJE, eventos.get(0).tipo());
+        assertEquals(TipoComponenteControl.BOTON, eventos.get(1).tipo());
+        assertTrue(eventos.get(1).presionado());
         entrada.close();
     }
 
@@ -140,6 +143,10 @@ class DispositivosCompatiblesTest {
                 new Class<?>[] {Component.class}, (proxy, metodo, argumentos) -> switch (metodo.getName()) {
                     case "equals" -> proxy == argumentos[0];
                     case "isAnalog" -> analogico;
+                    case "getIdentifier" -> analogico
+                            ? Component.Identifier.Axis.X
+                            : Component.Identifier.Button._0;
+                    case "getName" -> analogico ? "x" : "button0";
                     default -> throw new UnsupportedOperationException(metodo.getName());
                 });
     }

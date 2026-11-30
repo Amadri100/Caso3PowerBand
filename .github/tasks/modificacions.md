@@ -38,8 +38,12 @@ updated: 2026-11-23
 - [x] T-379 | Constantes de notas con nombres representativos y integracion | status: done | deps: T-360
 - [x] T-380 | Entrada del microfono | status: done | deps: T-358, T-359, T-360
 - [x] T-381 | Instrumento del microfono | status: done | deps: T-358, T-359, T-360, T-380
-- [ ] T-390 | Plan Instrumento tableta | status: in-progress | deps: T-358, T-359, T-360s
-- [ ] T-391 | Contrato y conversión de tableta | status: done | deps: T-390
-- [ ] T-392 | Identidad y detección JPen | status: done | deps: T-390
+- [x] T-390 | Plan Instrumento tableta | status: done | deps: T-358, T-359, T-360
+- [x] T-394 | Área de trabajo e integración Swing | status: done | deps: T-360, T-390, T-392
+- [x] T-391 | Contrato y conversión de tableta | status: done | deps: T-390
+- [x] T-392 | Identidad y detección JPen | status: done | deps: T-390
 - [x] T-393 | Ciclo de vida y verificación secundaria | status: done | deps: T-390, T-391, T-392
+- [x] T-395 | Integración manual y cierre | status: done | deps: T-391, T-392, T-393, T-394, T-396
 - [x] T-396 | Corrección del proveedor Windows Raw Input | status: done | deps: T-393
+# 5 Fixes a funcionamiento II
+- [x] T-400 | Eliminación de rutas antiguas del control | status: done | deps: T-370, T-372, T-373, T-374, T-375, T-376, T-377, T-378

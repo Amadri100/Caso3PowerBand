@@ -183,6 +183,7 @@ class InstrumentoTest {
                 TipoComponenteControl.GATILLO, 1.0, true, true));
         assertTrue(control.amplitudActual() >= 0.0);
         assertTrue(control.amplitudActual() <= 1.0);
+        assertEquals(0, sintetizador.ejecucionesPuntuales);
     }
 
     @Test
@@ -199,6 +200,7 @@ class InstrumentoTest {
                 "control:GAMEPAD:Mando", "control:lz",
                 TipoComponenteControl.GATILLO, 1.0, true, true));
         assertEquals(1.0, control.amplitudActual(), 0.0001);
+        assertEquals(0, sintetizador.ejecucionesPuntuales);
     }
 
     @Test

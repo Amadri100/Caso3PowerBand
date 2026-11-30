@@ -10,7 +10,6 @@ import java.util.concurrent.TimeUnit;
 
 import powerband.comandos.BusComandos;
 import powerband.comandos.Comando;
-import powerband.comandos.ComandoPuntual;
 import powerband.sintetizadores.Sintetizador;
 import powerband.sintetizadores.ParametrosNota;
 import powerband.input.EventoControl;
@@ -53,34 +52,6 @@ public class Control extends Instrumento {
 
     public Control(Sintetizador sintetizador, BusComandos busComandos) {
         super(Constantes.NOMBRE_CONTROL, sintetizador, busComandos);
-    }
-
-    public Comando convertirEvento(double eje, double valor) {
-        if (!Double.isFinite(eje) || !Double.isFinite(valor)) {
-            throw new IllegalArgumentException(
-                    "El evento del control debe contener valores finitos");
-        }
-        validarValorNormalizado("eje", eje);
-        validarValorNormalizado("valor", valor);
-        if (!comprobarSintetizador()) {
-            return null;
-        }
-        int nota = (int) Math.round(
-                eje * Constantes.NOTA_MIDI_MAXIMA);
-        int duracionMs = Math.max(
-                Constantes.DURACION_MINIMA_MS,
-                (int) Math.round(
-                        valor * Constantes.DURACION_MAXIMA_CONTROL_MS));
-        ParametrosNota parametros = new ParametrosNota(nota, duracionMs);
-        Sintetizador destino = sintetizador();
-        Comando comando = new ComandoPuntual(
-                destino, parametros);
-        enviarComando(comando);
-        return comando;
-    }
-
-    public Comando procesarEvento(double eje, double valor) {
-        return convertirEvento(eje, valor);
     }
 
     public Comando procesarEvento(EventoControl evento) {
@@ -202,12 +173,19 @@ public class Control extends Instrumento {
         for (String voiceId : voces) {
             Integer nota = botonesActivos.containsKey(voiceId)
                     ? botonesActivos.get(voiceId)
-                    : joysticksActivos.get(voiceId);
+                    : joysticksActivos.containsKey(voiceId)
+                    ? joysticksActivos.get(voiceId)
+                    : null;
             if (nota == null) {
                 continue;
             }
             actualizarNota(voiceId,
                     new ParametrosNota(nota, null, amplitud));
+        }
+        Integer notaFlecha = flechasActivas.get("flechas");
+        if (notaFlecha != null) {
+            actualizarNota("control:flechas",
+                    new ParametrosNota(notaFlecha, null, amplitud));
         }
     }
 
@@ -472,6 +450,9 @@ public class Control extends Instrumento {
         }
         for (String voiceId : joysticksActivos.keySet()) {
             finalizarNota(voiceId);
+        }
+        if (flechasActivas.containsKey("flechas")) {
+            finalizarNota("control:flechas");
         }
         botonesActivos.clear();
         joysticksActivos.clear();

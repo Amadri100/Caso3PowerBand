@@ -38,6 +38,8 @@ import powerband.grabaciones.Reproductor;
 import powerband.input.EntradaControl;
 import powerband.input.EntradaMicrofono;
 import powerband.input.EntradaTableta;
+import powerband.input.EventoControl;
+import powerband.input.TipoComponenteControl;
 import powerband.instrumentos.Control;
 import powerband.instrumentos.Microfono;
 import powerband.instrumentos.Tableta;
@@ -289,7 +291,8 @@ class AsignacionesYGrabacionControladorTest {
         assertTrue(controlador.asignarSintetizador(
                 "control", IdSintetizador.PIANO));
         controlador.iniciarGrabacion();
-        fixture.control().convertirEvento(0.25, 0.75);
+        fixture.control().procesarEvento(eventoBotonDePrueba(
+                "control:l1", 1.0));
         Path temporal = fixture.grabador().archivoSesionTemporal();
         FalloTransporteException fallo = new FalloTransporteException(
                 "fallo local de envío",
@@ -328,7 +331,8 @@ class AsignacionesYGrabacionControladorTest {
         assertTrue(controlador.asignarSintetizador(
                 "control", IdSintetizador.PIANO));
         controlador.iniciarGrabacion();
-        fixture.control().convertirEvento(0.25, 0.75);
+        fixture.control().procesarEvento(eventoBotonDePrueba(
+                "control:l1", 1.0));
         controlador.detenerGrabacion("Sesion de cierre");
         assertTrue(controlador.reproducirSesion("Sesion de cierre"));
         assertTrue(esperaIniciada.await(2, TimeUnit.SECONDS));
@@ -363,7 +367,8 @@ class AsignacionesYGrabacionControladorTest {
         assertTrue(controlador.conectar());
         assertTrue(controlador.asignarSintetizador("control", IdSintetizador.PIANO));
         controlador.iniciarGrabacion();
-        fixture.control().convertirEvento(0.25, 0.75);
+        fixture.control().procesarEvento(eventoBotonDePrueba(
+                "control:l1", 1.0));
         controlador.detenerGrabacion("Sesion de fallo");
 
         fixture.entradaMicrofono().alDetener(cierreIniciado::countDown);
@@ -477,14 +482,16 @@ class AsignacionesYGrabacionControladorTest {
         assertTrue(controlador.asignarSintetizador(
                 "control", IdSintetizador.PIANO));
         controlador.iniciarGrabacion();
-        fixture.control().convertirEvento(0.25, 0.75);
+        fixture.control().procesarEvento(eventoBotonDePrueba(
+                "control:l1", 1.0));
         SintetizadorFalso pianoActualizado =
                 new SintetizadorFalso(IdSintetizador.PIANO);
         fixture.sintetizadores().put(
                 IdSintetizador.PIANO, pianoActualizado);
         assertTrue(controlador.asignarSintetizador(
                 "control", IdSintetizador.PIANO));
-        fixture.control().convertirEvento(0.5, 0.75);
+        fixture.control().procesarEvento(eventoBotonDePrueba(
+                "control:r1", 1.0));
         controlador.detenerGrabacion("Sesion de prueba");
 
         try (GrabacionAbierta grabacion = fixture.cargador()
@@ -509,9 +516,11 @@ class AsignacionesYGrabacionControladorTest {
         assertTrue(controlador.asignarSintetizador("control", IdSintetizador.PIANO));
 
         controlador.iniciarGrabacion();
-        fixture.control().convertirEvento(0.25, 0.75);
+        fixture.control().procesarEvento(eventoBotonDePrueba(
+                "control:l1", 1.0));
         controlador.detenerGrabacion("Sesion finalizada");
-        fixture.control().convertirEvento(0.5, 0.75);
+        fixture.control().procesarEvento(eventoBotonDePrueba(
+                "control:r1", 1.0));
 
         assertEquals(List.of("Sesion finalizada"), controlador.buscarSesiones("finalizada"));
         try (GrabacionAbierta grabacion = fixture.cargador()
@@ -520,6 +529,17 @@ class AsignacionesYGrabacionControladorTest {
             assertTrue(grabacion.siguienteComando().isEmpty());
         }
         controlador.desconectar();
+    }
+
+    private static EventoControl eventoBotonDePrueba(
+            String componenteId, double valor) {
+        return new EventoControl(
+                "control:GAMEPAD:Mando",
+                componenteId,
+                TipoComponenteControl.BOTON,
+                valor,
+                valor > 0.5,
+                false);
     }
 
     private Fixture crearFixture() throws Exception {
