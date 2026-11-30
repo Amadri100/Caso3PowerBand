@@ -76,6 +76,8 @@ public final class Constantes {
     public static final double ZONA_MUERTA_JOYSTICK = 0.10;
     public static final double HISTERESIS_JOYSTICK = 0.03;
     public static final int CANTIDAD_REGIONES_JOYSTICK = 12;
+    public static final int INTENTOS_VERIFICACION_TABLETA = 3;
+    public static final int INTERVALO_VERIFICACION_TABLETA_MS = 500;
     public static final int NOTAS_POR_REGION_JOYSTICK = 8;
     public static final int DURACION_NOTA_SUPERIOR_CONTROL_MS = 500;
     public static final int ANTIRREBOTE_CONTROL_MS = 50;

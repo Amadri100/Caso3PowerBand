@@ -35,6 +35,7 @@ public class EntradaTableta extends Entrada {
     private volatile String dispositivoSeleccionado;
     private volatile boolean modoDescubrimiento = true;
     private volatile Consumer<String> observadorRetiro;
+    private final ConfirmadorPresenciaTableta confirmadorPresencia;
 
     public EntradaTableta() {
         this((Tableta) null, null);
@@ -46,8 +47,17 @@ public class EntradaTableta extends Entrada {
 
     public EntradaTableta(Tableta tableta,
                           Consumer<Entrada> callbackDesconexion) {
+        this(tableta, callbackDesconexion,
+                FabricaConfirmadorPresenciaTableta.crear());
+    }
+
+    EntradaTableta(Tableta tableta,
+                   Consumer<Entrada> callbackDesconexion,
+                   ConfirmadorPresenciaTableta confirmadorPresencia) {
         super("tableta", callbackDesconexion);
         this.tableta = tableta;
+        this.confirmadorPresencia = Objects.requireNonNull(
+                confirmadorPresencia, "confirmadorPresencia");
         superficie.setBackground(Color.WHITE);
     }
 
@@ -66,15 +76,13 @@ public class EntradaTableta extends Entrada {
                 nuevo.addListener(new PenManagerListener() {
                     @Override
                     public void penDeviceAdded(PenProvider.Constructor constructor, PenDevice dispositivo) {
+                        registrarDispositivo(dispositivo);
                     }
 
                     @Override
                     public void penDeviceRemoved(PenProvider.Constructor constructor, PenDevice dispositivo) {
                         if (dispositivosDetectados.remove(dispositivo.getId(), dispositivo)) {
-                            Consumer<String> observador = observadorRetiro;
-                            if (observador != null) {
-                                observador.accept(identificador(dispositivo));
-                            }
+                            confirmarRetiro(dispositivo);
                         }
                     }
                 });
@@ -141,9 +149,67 @@ public class EntradaTableta extends Entrada {
     public void registrarObservadorRetiro(Consumer<String> observador) {
         observadorRetiro = Objects.requireNonNull(observador, "observador");
     }
+ 
+    public ResultadoVerificacionTableta verificarPresenciaTableta(
+            String id) {
+        Objects.requireNonNull(id, "id");
+        PenDevice dispositivo = dispositivosDetectados.values().stream()
+                .filter(actual -> identificador(actual).equals(id))
+                .findFirst()
+                .orElse(null);
+        String fisico = dispositivo == null
+                ? id.startsWith("tableta:")
+                        ? id.substring("tableta:".length())
+                        : id
+                : dispositivo.getPhysicalId();
+        String nombre = dispositivo == null ? "" : dispositivo.getName();
+        IdentidadTabletaJPen identidad =
+                IdentidadTabletaJPen.desdePen(
+                        id, fisico, nombre);
+        return confirmadorPresencia.verificar(identidad);
+    }
+
+    private void confirmarRetiro(PenDevice dispositivo) {
+        String id = identificador(dispositivo);
+        if (!id.equals(dispositivoSeleccionado)) {
+            return;
+        }
+        ResultadoVerificacionTableta resultado =
+                verificarPresenciaDispositivo(dispositivo, id);
+        if (resultado != ResultadoVerificacionTableta.NO_ENCONTRADA_CONFIRMADA) {
+            return;
+        }
+        // Indica el retiro al observador
+        Consumer<String> observador = observadorRetiro;
+        if (observador != null) {
+            observador.accept(id);
+        }
+    }
+
+    private ResultadoVerificacionTableta verificarPresenciaDispositivo(
+            PenDevice dispositivo,
+            String id) {
+        IdentidadTabletaJPen identidad =
+                IdentidadTabletaJPen.desdePen(
+                        id,
+                        dispositivo.getPhysicalId(),
+                        dispositivo.getName());
+        return confirmadorPresencia.verificar(identidad);
+    }
 
     private static String identificador(PenDevice dispositivo) {
         return "tableta:" + dispositivo.getPhysicalId();
+    }
+
+    private void registrarDispositivo(PenDevice dispositivo) {
+        if (dispositivo == null
+                || !(dispositivo.getProvider() instanceof WintabProvider)
+                || !dispositivo.getEnabled()
+                || dispositivo.getPhysicalId() == null
+                || dispositivo.getPhysicalId().isBlank()) {
+            return;
+        }
+        dispositivosDetectados.put(dispositivo.getId(), dispositivo);
     }
 
     public double[] normalizarPosicion(double posicionX,
@@ -154,10 +220,20 @@ public class EntradaTableta extends Entrada {
         validarValor("posicionY", posicionY, area.getMinY(), area.getMaxY());
         validarValor("presion", presion, Constantes.PRESION_MINIMA,
                 Constantes.PRESION_MAXIMA);
+        MuestraTableta muestra = new MuestraTableta(
+                NormalizadorEntrada.normalizar(
+                        posicionX, area.getMinX(), area.getMaxX(),
+                        Constantes.VALOR_MUSICAL_MINIMO,
+                        Constantes.VALOR_MUSICAL_MAXIMO),
+                NormalizadorEntrada.normalizar(
+                        posicionY, area.getMinY(), area.getMaxY(),
+                        Constantes.VALOR_MUSICAL_MINIMO,
+                        Constantes.VALOR_MUSICAL_MAXIMO),
+                presion);
         return new double[] {
-                NormalizadorEntrada.normalizar(posicionX, area.getMinX(), area.getMaxX(), 0.0, 1.0),
-                NormalizadorEntrada.normalizar(posicionY, area.getMinY(), area.getMaxY(), 0.0, 1.0),
-                presion
+                muestra.posicionX(),
+                muestra.posicionY(),
+                muestra.presion()
         };
     }
 
@@ -190,9 +266,13 @@ public class EntradaTableta extends Entrada {
                 || ancho <= 0 || alto <= 0 || x < 0 || y < 0 || x > ancho || y > alto) {
             return;
         }
-        validarValor("presion", presion, Constantes.PRESION_MINIMA, Constantes.PRESION_MAXIMA);
+        MuestraTableta muestra = MuestraTableta.desdeSuperficie(
+                x, y, presion, ancho, alto);
         if (tableta != null) {
-            tableta.convertirPosicion(x / ancho, y / alto, presion);
+            tableta.convertirPosicion(
+                    muestra.posicionX(),
+                    muestra.posicionY(),
+                    muestra.presion());
         }
     }
 
@@ -203,7 +283,7 @@ public class EntradaTableta extends Entrada {
             if (dispositivo == null || !(dispositivo.getProvider() instanceof WintabProvider)) {
                 return;
             }
-            dispositivosDetectados.put(dispositivo.getId(), dispositivo);
+            registrarDispositivo(dispositivo);
             String id = identificador(dispositivo);
             long coincidencias = dispositivosDetectados.values().stream()
                     .filter(actual -> identificador(actual).equals(id)).count();

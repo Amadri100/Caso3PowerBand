@@ -39,3 +39,7 @@ updated: 2026-11-23
 - [x] T-380 | Entrada del microfono | status: done | deps: T-358, T-359, T-360
 - [x] T-381 | Instrumento del microfono | status: done | deps: T-358, T-359, T-360, T-380
 - [ ] T-390 | Plan Instrumento tableta | status: in-progress | deps: T-358, T-359, T-360s
+- [ ] T-391 | Contrato y conversión de tableta | status: done | deps: T-390
+- [ ] T-392 | Identidad y detección JPen | status: done | deps: T-390
+- [x] T-393 | Ciclo de vida y verificación secundaria | status: done | deps: T-390, T-391, T-392
+- [x] T-396 | Corrección del proveedor Windows Raw Input | status: done | deps: T-393

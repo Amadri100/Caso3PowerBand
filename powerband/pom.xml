@@ -15,6 +15,7 @@
         <tarsos-dsp.version>2.4.1</tarsos-dsp.version>
         <jinput.version>2.0.10</jinput.version>
         <jpen.version>2-150301</jpen.version>
+        <jna.version>5.14.0</jna.version>
         <junit.version>5.10.2</junit.version>
         <maven-surefire-plugin.version>3.2.5</maven-surefire-plugin.version>
     </properties>
@@ -52,6 +53,17 @@
             <groupId>net.sourceforge.jpen</groupId>
             <artifactId>jpen</artifactId>
             <version>${jpen.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>net.java.dev.jna</groupId>
+            <artifactId>jna</artifactId>
+            <version>${jna.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>net.java.dev.jna</groupId>
+            <artifactId>jna-platform</artifactId>
+            <version>${jna.version}</version>
         </dependency>
 
         <!-- Pruebas unitarias -->

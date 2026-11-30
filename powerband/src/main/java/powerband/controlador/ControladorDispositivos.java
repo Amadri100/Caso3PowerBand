@@ -24,6 +24,7 @@ import powerband.input.EntradaControl;
 import powerband.input.EntradaMicrofono;
 import powerband.input.EntradaTableta;
 import powerband.input.ObservadorDesconexion;
+import powerband.input.ResultadoVerificacionTableta;
 import powerband.instrumentos.Control;
 import powerband.instrumentos.Instrumento;
 import powerband.instrumentos.Microfono;
@@ -275,11 +276,24 @@ final class ControladorDispositivos {
                             id, versionesDesconexion.getOrDefault(instrumento, 0L))));
         }
         copia.forEach((instrumento, asignacion) -> {
-            if ("tableta".equals(instrumento)
-                    || ("control".equals(instrumento) && entradaControl.estaActiva())) {
+            if ("control".equals(instrumento) && entradaControl.estaActiva()) {
                 return;
             }
             try {
+                if ("tableta".equals(instrumento)) {
+                    ResultadoVerificacionTableta resultado =
+                            entradaTableta.verificarPresenciaTableta(asignacion.id());
+                    if (resultado == ResultadoVerificacionTableta.NO_ENCONTRADA_CONFIRMADA) {
+                        retirarSiVigente(instrumento, asignacion);
+                    } else if (resultado == ResultadoVerificacionTableta.IDENTIDAD_AMBIGUA) {
+                        informarFalloComprobacion(instrumento,
+                                new IllegalStateException(
+                                        "La identidad de la tableta es ambigua"));
+                    } else {
+                        fallosComprobacion.remove(instrumento);
+                    }
+                    return;
+                }
                 DisponibilidadDispositivo disponibilidad = Objects.requireNonNull(
                         comprobadorDisponibilidad.apply(instrumento, asignacion.id()),
                         "La comprobación de disponibilidad devolvió null");

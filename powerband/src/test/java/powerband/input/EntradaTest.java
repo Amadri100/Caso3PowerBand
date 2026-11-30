@@ -216,6 +216,22 @@ class EntradaTest {
     }
 
     @Test
+    void creaUnaMuestraTabletaNormalizadaDentroDelArea() {
+        MuestraTableta muestra = MuestraTableta.desdeSuperficie(
+                50.0, 25.0, 0.5, 100, 100);
+
+        assertEquals(0.5, muestra.posicionX());
+        assertEquals(0.25, muestra.posicionY());
+        assertEquals(0.5, muestra.presion());
+        assertThrows(IllegalArgumentException.class,
+                () -> MuestraTableta.desdeSuperficie(
+                        101.0, 25.0, 0.5, 100, 100));
+        assertThrows(IllegalArgumentException.class,
+                () -> MuestraTableta.desdeSuperficie(
+                        50.0, 25.0, Double.NaN, 100, 100));
+    }
+
+    @Test
     void eventoControlConservaIdentidadDeMandoYComponente() {
         EventoControl evento = new EventoControl(
                 "control:GAMEPAD:Mando",
