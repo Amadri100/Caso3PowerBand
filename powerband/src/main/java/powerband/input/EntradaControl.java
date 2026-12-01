@@ -207,10 +207,18 @@ public class EntradaControl extends Entrada {
         String componenteId;
         try {
             identificadorComponente = componente.getIdentifier();
-            componenteId = "control:" + identificadorComponente.getName();
+            componenteId = identificadorGatillo(
+                    identificadorComponente, componente);
+            if (componenteId == null) {
+                componenteId = "control:"
+                        + identificadorComponente.getName();
+            }
         } catch (UnsupportedOperationException | NullPointerException fallo) {
             identificadorComponente = null;
-            componenteId = "control:componente:" + indiceComponente;
+            componenteId = identificadorGatillo(null, componente);
+            if (componenteId == null) {
+                componenteId = "control:componente:" + indiceComponente;
+            }
         }
         TipoComponenteControl tipo = tipoComponente(componente);
         String dispositivoId = nombreDispositivo;
@@ -223,15 +231,12 @@ public class EntradaControl extends Entrada {
                 && valor > 0.5f;
         boolean movimiento = tipo == TipoComponenteControl.EJE
                 || tipo == TipoComponenteControl.GATILLO;
+        double valorEvento = valorEvento(componente, tipo, valor);
         procesarEvento(new EventoControl(
                 dispositivoId,
                 componenteId,
                 tipo,
-                tipo == TipoComponenteControl.SOMBRERO
-                        ? valor
-                        : (componente.isAnalog()
-                        ? NormalizadorEntrada.normalizar(valor, -1.0, 1.0, -1.0, 1.0)
-                        : (valor > 0.5f ? 1.0 : 0.0)),
+                valorEvento,
                 presionado,
                 movimiento));
     }
@@ -241,6 +246,9 @@ public class EntradaControl extends Entrada {
         try {
             identificador = componente.getIdentifier();
         } catch (UnsupportedOperationException | NullPointerException fallo) {
+            if (identificadorGatillo(null, componente) != null) {
+                return TipoComponenteControl.GATILLO;
+            }
             try {
                 String nombre = componente.getName();
                 if (nombre != null) {
@@ -259,23 +267,95 @@ public class EntradaControl extends Entrada {
             }
             return TipoComponenteControl.DESCONOCIDO;
         }
+        if (identificadorGatillo(identificador, componente) != null) {
+            return TipoComponenteControl.GATILLO;
+        }
         if (identificador instanceof Component.Identifier.Button) {
             return TipoComponenteControl.BOTON;
         }
-        if (identificador == Component.Identifier.Axis.X
-                || identificador == Component.Identifier.Axis.Y
-                || identificador == Component.Identifier.Axis.RX
-                || identificador == Component.Identifier.Axis.RY) {
-            return TipoComponenteControl.EJE;
-        }
-        if (identificador == Component.Identifier.Axis.Z
-                || identificador == Component.Identifier.Axis.RZ) {
-            return TipoComponenteControl.GATILLO;
-        }
-        if (identificador == Component.Identifier.Axis.POV) {
-            return TipoComponenteControl.SOMBRERO;
+        if (identificador instanceof Component.Identifier.Axis) {
+            return switch (identificador.getName().toLowerCase(Locale.ROOT)) {
+                case "x", "y", "rx", "ry" -> TipoComponenteControl.EJE;
+                case "pov" -> TipoComponenteControl.SOMBRERO;
+                default -> TipoComponenteControl.DESCONOCIDO;
+            };
         }
         return TipoComponenteControl.DESCONOCIDO;
+    }
+
+    private static double valorEvento(
+            Component componente,
+            TipoComponenteControl tipo,
+            float valor) {
+        if (tipo == TipoComponenteControl.SOMBRERO) {
+            return valor;
+        }
+        if (tipo == TipoComponenteControl.GATILLO) {
+            if (!componente.isAnalog()) {
+                return valor > 0.5f ? 1.0 : 0.0;
+            }
+            return valor < 0.0f
+                    ? NormalizadorEntrada.normalizarCeroUno(
+                            valor, -1.0, 1.0)
+                    : Math.min(1.0, valor);
+        }
+        return componente.isAnalog()
+                ? NormalizadorEntrada.normalizar(
+                        valor, -1.0, 1.0, -1.0, 1.0)
+                : valor > 0.5f ? 1.0 : 0.0;
+    }
+
+    private static String identificadorGatillo(
+            Component.Identifier identificador,
+            Component componente) {
+        String nombreId = identificador == null
+                ? ""
+                : identificador.getName().toLowerCase(Locale.ROOT);
+        String nombreComponente = "";
+        try {
+            String nombre = componente.getName();
+            if (nombre != null) {
+                nombreComponente = nombre.toLowerCase(Locale.ROOT)
+                        .replaceAll("[^a-z0-9]+", " ");
+            }
+        } catch (UnsupportedOperationException | NullPointerException fallo) {
+            // Some JInput providers expose only the component identifier.
+        }
+
+        if (nombreId.equals("rz")
+                || contieneAlguno(nombreComponente,
+                        "right trigger", "right-trigger", "gatillo derecho",
+                        "gatillo-derecho", "accelerator", "gas")
+                || tieneToken(nombreComponente, "r2", "rt", "rz")) {
+            return Constantes.ID_GATILLO_DERECHO;
+        }
+        if (nombreId.equals("z")
+                || contieneAlguno(nombreComponente,
+                        "left trigger", "left-trigger", "gatillo izquierdo",
+                        "gatillo-izquierdo", "brake")
+                || tieneToken(nombreComponente, "l2", "lt", "z")) {
+            return Constantes.ID_GATILLO_IZQUIERDO;
+        }
+        return null;
+    }
+
+    private static boolean tieneToken(String texto, String... opciones) {
+        List<String> tokens = Arrays.asList(texto.split(" "));
+        for (String opcion : opciones) {
+            if (tokens.contains(opcion)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean contieneAlguno(String texto, String... opciones) {
+        for (String opcion : opciones) {
+            if (texto.contains(opcion)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String identificadorDesconocido() {

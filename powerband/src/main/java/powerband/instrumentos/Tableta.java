@@ -2,8 +2,9 @@ package powerband.instrumentos;
 
 import powerband.comandos.BusComandos;
 import powerband.comandos.Comando;
-import powerband.sintetizadores.Sintetizador;
 import powerband.sintetizadores.ParametrosNota;
+import powerband.sintetizadores.Sintetizador;
+import powerband.util.AjusteAmplitudGatillos;
 import powerband.util.Constantes;
 
 public class Tableta extends Instrumento {
@@ -18,7 +19,14 @@ public class Tableta extends Instrumento {
     }
 
     public Tableta(Sintetizador sintetizador, BusComandos busComandos) {
-        super(Constantes.NOMBRE_TABLETA, sintetizador, busComandos);
+        this(sintetizador, busComandos, new AjusteAmplitudGatillos());
+    }
+
+    public Tableta(Sintetizador sintetizador,
+                   BusComandos busComandos,
+                   AjusteAmplitudGatillos ajusteAmplitudGatillos) {
+        super(Constantes.NOMBRE_TABLETA, sintetizador, busComandos,
+                ajusteAmplitudGatillos);
     }
 
     public Comando convertirPosicion(double posicionX,

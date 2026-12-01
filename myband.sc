@@ -6,6 +6,7 @@
 
    ~myband.load;                              // boots server, adds SynthDefs
    ~myband.test;                              // plays a short demo of all 3
+   ~myband.testBassSostenido;                 // tests the sustained bass
 
    ~myband.piano(48, 2000);                   // C3 major chord, 2000 ms
    ~myband.piano(57, 2000, 3);                // A3 minor chord (third = 3 semitones)
@@ -70,7 +71,7 @@ Server.default = Server(
 	// 2) String bass (Karplus-Strong pluck + a bit of sub body).
 	SynthDef(\stringBass, { |out = 0, note = 36, durMs = 1000, amp = 0.5,
 		sostenida = 0, gate = 1|
-		var dur, freq, fixedEnv, sustainedEnv, env, exc, pluck, body, sig;
+		var dur, freq, fixedEnv, sustainedEnv, env, exc, pluck, body, sustainedBody, sig;
 		dur = durMs / 1000;
 		freq = note.midicps;
 
@@ -82,10 +83,14 @@ Server.default = Server(
 		env = Select.ar(sostenida, [fixedEnv, sustainedEnv]);
 
 		exc = LPF.ar(WhiteNoise.ar, 3000) * EnvGen.ar(Env.perc(0.001, 0.01));
-		pluck = Pluck.ar(exc, Impulse.ar(0), 0.1, freq.reciprocal, dur * 1.5, 0.45);
+		pluck = Pluck.ar(exc, Impulse.ar(0), 0.1, freq.reciprocal,
+			Select.kr(sostenida, [dur * 1.5, 1.5]), 0.45);
 		body = SinOsc.ar(freq, 0, 0.25) * EnvGen.ar(Env.perc(0.005, dur, 1, -4));
+		sustainedBody = SinOsc.ar(freq, 0, 0.25)
+			+ SinOsc.ar(freq * 2, 0, 0.1)
+			+ SinOsc.ar(freq * 3, 0, 0.05);
 
-		sig = LPF.ar(pluck + body, 1400);
+		sig = LPF.ar(pluck + Select.ar(sostenida, [body, sustainedBody]), 1400);
 		sig = (sig * 1.5).tanh * 0.7;
 
 		Out.ar(out, (sig * env * amp) ! 2);
@@ -191,6 +196,24 @@ Server.default = Server(
 };
 
 // -------------------------------------------------------------------- test
+~myband[\testBassSostenido] = { |self|
+	self.load({
+		fork {
+			var bajo;
+			"bajo sostenido: nota 60".postln;
+			bajo = Synth(\stringBass, [
+				\note, 60, \durMs, 1, \sostenida, 1, \gate, 1, \amp, 0.5
+			]);
+			3.wait;
+			"bajo sostenido: nota 67".postln;
+			bajo.set(\note, 67);
+			3.wait;
+			"bajo sostenido: liberacion".postln;
+			bajo.set(\gate, 0);
+		};
+	});
+};
+
 ~myband[\test] = { |self|
 	self.load({
 		fork {
@@ -215,7 +238,6 @@ Server.default = Server(
 	});
 };
 )
-
 
 ~myband.load;
 ~myband.test;

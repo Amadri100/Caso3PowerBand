@@ -199,7 +199,7 @@ class InstrumentoTest {
         control.procesarEvento(new EventoControl(
                 "control:GAMEPAD:Mando", "control:lz",
                 TipoComponenteControl.GATILLO, 1.0, true, true));
-        assertEquals(0.75, control.amplitudActual(), 0.0001);
+        assertEquals(0.5, control.amplitudActual(), 0.0001);
         assertEquals(0, sintetizador.ejecucionesPuntuales);
     }
 

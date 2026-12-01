@@ -19,6 +19,7 @@ import powerband.input.EntradaTableta;
 import powerband.instrumentos.Control;
 import powerband.instrumentos.Microfono;
 import powerband.instrumentos.Tableta;
+import powerband.util.AjusteAmplitudGatillos;
 import powerband.sintetizadores.IdSintetizador;
 import powerband.sintetizadores.Sintetizador;
 
@@ -34,9 +35,11 @@ public final class FabricaControlador {
     protected static Controlador crear(ArchivosGrabacion archivos) {
         Objects.requireNonNull(archivos, "archivos");
         BusComandos bus = new BusComandos();
-        Microfono microfono = new Microfono(null, bus);
-        Control control = new Control(null, bus);
-        Tableta tableta = new Tableta(null, bus);
+        AjusteAmplitudGatillos ajusteAmplitud =
+                new AjusteAmplitudGatillos();
+        Microfono microfono = new Microfono(ajusteAmplitud, null, bus);
+        Control control = new Control(null, bus, ajusteAmplitud);
+        Tableta tableta = new Tableta(null, bus, ajusteAmplitud);
         EntradaMicrofono entradaMicrofono = new EntradaMicrofono(microfono);
         EntradaControl entradaControl = new EntradaControl(control);
         EntradaTableta entradaTableta = new EntradaTableta(tableta);

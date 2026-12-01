@@ -50,3 +50,4 @@ updated: 2026-11-23
 - [x] T-401 | Minimo de amplitud para el microfono | status: done | deps: T-380, T-381
 - [x] T-402 | Error de microfono, no hay cierre. | status: done | deps: T-401
 - [x] T-403 | Microfono no capta señal; causa identificada en el micrófono mediante otras comprobaciones | status: done | deps: T-402
+- [ ] T-404 | Fallas con el sintetizador del bajo | status: in-progress | deps: T-402

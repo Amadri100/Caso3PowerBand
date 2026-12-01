@@ -33,6 +33,10 @@ public final class Constantes {
     public static final String NOMBRE_CONTROL = "control";
     public static final String NOMBRE_MICROFONO = "microfono";
     public static final String NOMBRE_TABLETA = "tableta";
+    public static final String ID_GATILLO_IZQUIERDO =
+            "control:gatillo-izquierdo";
+    public static final String ID_GATILLO_DERECHO =
+            "control:gatillo-derecho";
     public static final double AMPLITUD_GENERAL_DEFECTO = 1.0;
     public static final int MAXIMO_NODOS_SOSTENIDOS = 128;
 
@@ -85,8 +89,8 @@ public final class Constantes {
     public static final int NOTAS_POR_REGION_JOYSTICK = 8;
     public static final int DURACION_NOTA_SUPERIOR_CONTROL_MS = 500;
     public static final int ANTIRREBOTE_CONTROL_MS = 50;
-    public static final double AMPLITUD_INCREMENTO_GATILLO_DERECHO = 0.25;
-    public static final double AMPLITUD_DECREMENTO_GATILLO_IZQUIERDO = 0.25;
+    public static final double AMPLITUD_INCREMENTO_GATILLO_DERECHO = 0.5;
+    public static final double AMPLITUD_DECREMENTO_GATILLO_IZQUIERDO = 0.5;
     public static final int TAMANO_BUFFER_AUDIO = 1024;
     public static final int SUPERPOSICION_AUDIO = 0;
     public static final float FRECUENCIA_MUESTREO_AUDIO = 44100.0f;
