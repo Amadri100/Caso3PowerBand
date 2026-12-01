@@ -29,16 +29,12 @@ import powerband.util.DispositivoEntrada;
 
 public class EntradaMicrofono extends Entrada {
 
-    private static final System.Logger DIAGNOSTICO =
-            System.getLogger(EntradaMicrofono.class.getName());
-
     private volatile AudioDispatcher dispatcher;
     private volatile TargetDataLine linea;
     private volatile String dispositivoSeleccionado;
     private volatile boolean silenciado;
     private final Microfono microfono;
     private final BiConsumer<Double, Double> receptor;
-    private long contadorDiagnostico;
 
     public EntradaMicrofono() {
         this((Microfono) null, null, null);
@@ -109,18 +105,6 @@ public class EntradaMicrofono extends Entrada {
         double umbral = amplitudMinimaConfigurada();
         boolean rmsBajo = amplitudRms < umbral;
         boolean sinTono = frecuenciaHz <= 0.0 || !afinada;
-        String decision = silenciado ? "silenciado"
-                : rmsBajo ? "rms_bajo"
-                : sinTono ? "sin_tono" : "aceptado";
-        if (Boolean.getBoolean(
-                Constantes.PROPIEDAD_DIAGNOSTICO_ENTRADA_MICROFONO)) {
-            long muestra = ++contadorDiagnostico;
-            DIAGNOSTICO.log(System.Logger.Level.INFO,
-                    "MICROFONO_ENTRADA muestra={0} frecuenciaHz={1} afinada={2} "
-                            + "rms={3} umbral={4} decision={5}",
-                    muestra, frecuenciaHz, afinada, amplitudRms, umbral,
-                    decision);
-        }
         if (rmsBajo || sinTono) {
             if (microfono != null) {
                 microfono.procesarSilencio();

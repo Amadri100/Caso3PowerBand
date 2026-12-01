@@ -30,8 +30,6 @@ public final class Constantes {
             "Amplitud general de sintetizadores";
     public static final String OPCION_UMBRAL_MICROFONO =
             "Umbral de entrada del micrófono";
-    public static final String PROPIEDAD_DIAGNOSTICO_ENTRADA_MICROFONO =
-            "powerband.debug.entrada.microfono";
     public static final String NOMBRE_CONTROL = "control";
     public static final String NOMBRE_MICROFONO = "microfono";
     public static final String NOMBRE_TABLETA = "tableta";

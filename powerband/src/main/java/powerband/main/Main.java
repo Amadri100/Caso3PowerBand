@@ -23,17 +23,11 @@ public class Main {
             ejecutarDemostracionSintetizadores(args);
             return;
         }
-        activarDiagnosticoEntradaMicrofono();
         SwingUtilities.invokeLater(() -> {
             VentanaPrincipal ventana =
                     new VentanaPrincipal(crearFachada());
             ventana.setVisible(true);
         });
-    }
-
-    private static void activarDiagnosticoEntradaMicrofono() {
-        System.setProperty(
-                Constantes.PROPIEDAD_DIAGNOSTICO_ENTRADA_MICROFONO, "true");
     }
 
     static void instalarManejadorExcepciones() {
