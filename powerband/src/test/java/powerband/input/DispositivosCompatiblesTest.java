@@ -138,15 +138,74 @@ class DispositivosCompatiblesTest {
         entrada.close();
     }
 
+    @Test
+    void identificaGatillosPorEjesYPorNombresDeBotones() {
+        List<EventoControl> eventos = new ArrayList<>();
+        Control instrumento = new Control() {
+            @Override
+            public Comando procesarEvento(EventoControl evento) {
+                eventos.add(evento);
+                return null;
+            }
+        };
+        Component ejeIzquierdo = componente(
+                true, Component.Identifier.Axis.Z, "z");
+        Component ejeDerecho = componente(
+                true, Component.Identifier.Axis.RZ, "rz");
+        Component botonL2 = componente(
+                false, Component.Identifier.Button._6, "Left Trigger");
+        Component botonR2 = componente(
+                false, Component.Identifier.Button._7, "Right Trigger");
+        Component[] componentes = {
+                ejeIzquierdo, ejeDerecho, botonL2, botonR2
+        };
+        EntradaControl entrada = new EntradaControl(instrumento);
+        try {
+            entrada.procesarEvento(componentes, ejeIzquierdo, -1.0f);
+            entrada.procesarEvento(componentes, ejeDerecho, 0.75f);
+            entrada.procesarEvento(componentes, botonL2, 1.0f);
+            entrada.procesarEvento(componentes, botonR2, 0.0f);
+
+            assertEquals(TipoComponenteControl.GATILLO, eventos.get(0).tipo());
+            assertEquals("control:gatillo-izquierdo",
+                    eventos.get(0).componenteId());
+            assertEquals(0.0, eventos.get(0).valor(), 0.0001);
+            assertEquals(TipoComponenteControl.GATILLO, eventos.get(1).tipo());
+            assertEquals("control:gatillo-derecho",
+                    eventos.get(1).componenteId());
+            assertEquals(0.75, eventos.get(1).valor(), 0.0001);
+            assertEquals(TipoComponenteControl.GATILLO, eventos.get(2).tipo());
+            assertEquals("control:gatillo-izquierdo",
+                    eventos.get(2).componenteId());
+            assertEquals(1.0, eventos.get(2).valor(), 0.0001);
+            assertEquals(TipoComponenteControl.GATILLO, eventos.get(3).tipo());
+            assertEquals("control:gatillo-derecho",
+                    eventos.get(3).componenteId());
+            assertEquals(0.0, eventos.get(3).valor(), 0.0001);
+        } finally {
+            entrada.close();
+        }
+    }
+
     private static Component componente(boolean analogico) {
+        return componente(
+                analogico,
+                analogico
+                        ? Component.Identifier.Axis.X
+                        : Component.Identifier.Button._0,
+                analogico ? "x" : "button0");
+    }
+
+    private static Component componente(
+            boolean analogico,
+            Component.Identifier identificador,
+            String nombre) {
         return (Component) Proxy.newProxyInstance(Component.class.getClassLoader(),
                 new Class<?>[] {Component.class}, (proxy, metodo, argumentos) -> switch (metodo.getName()) {
                     case "equals" -> proxy == argumentos[0];
                     case "isAnalog" -> analogico;
-                    case "getIdentifier" -> analogico
-                            ? Component.Identifier.Axis.X
-                            : Component.Identifier.Button._0;
-                    case "getName" -> analogico ? "x" : "button0";
+                    case "getIdentifier" -> identificador;
+                    case "getName" -> nombre;
                     default -> throw new UnsupportedOperationException(metodo.getName());
                 });
     }

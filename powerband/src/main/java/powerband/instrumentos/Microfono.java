@@ -7,8 +7,9 @@ import java.util.concurrent.TimeUnit;
 
 import powerband.comandos.BusComandos;
 import powerband.comandos.Comando;
-import powerband.sintetizadores.Sintetizador;
 import powerband.sintetizadores.ParametrosNota;
+import powerband.sintetizadores.Sintetizador;
+import powerband.util.AjusteAmplitudGatillos;
 import powerband.util.Constantes;
 
 public class Microfono extends Instrumento {
@@ -29,7 +30,14 @@ public class Microfono extends Instrumento {
     }
 
     public Microfono(Sintetizador sintetizador, BusComandos busComandos) {
-        super(Constantes.NOMBRE_MICROFONO, sintetizador, busComandos);
+        this(new AjusteAmplitudGatillos(), sintetizador, busComandos);
+    }
+
+    public Microfono(AjusteAmplitudGatillos ajusteAmplitudGatillos,
+                     Sintetizador sintetizador,
+                     BusComandos busComandos) {
+        super(Constantes.NOMBRE_MICROFONO, sintetizador, busComandos,
+                ajusteAmplitudGatillos);
         this.temporizador = Executors.newSingleThreadScheduledExecutor(
                 tarea -> {
                     Thread hilo = new Thread(tarea, "microfono-finalizacion");
@@ -40,7 +48,16 @@ public class Microfono extends Instrumento {
 
     public Microfono(Sintetizador sintetizador, BusComandos busComandos,
                      ScheduledExecutorService temporizador) {
-        super(Constantes.NOMBRE_MICROFONO, sintetizador, busComandos);
+        this(new AjusteAmplitudGatillos(), sintetizador, busComandos,
+                temporizador);
+    }
+
+    public Microfono(AjusteAmplitudGatillos ajusteAmplitudGatillos,
+                     Sintetizador sintetizador,
+                     BusComandos busComandos,
+                     ScheduledExecutorService temporizador) {
+        super(Constantes.NOMBRE_MICROFONO, sintetizador, busComandos,
+                ajusteAmplitudGatillos);
         if (temporizador == null) {
             throw new IllegalArgumentException(
                     "El temporizador del microfono no puede ser nulo");

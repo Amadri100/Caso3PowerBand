@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 
+import powerband.util.AjusteAmplitudGatillos;
 import powerband.util.Configuraciones;
 import powerband.util.Constantes;
 import powerband.util.ConstantesNotas;
@@ -35,6 +36,7 @@ public class BandClient implements AutoCloseable {
     private final InetAddress address;
     private final int port;
     private final Configuraciones configuraciones;
+    private final AjusteAmplitudGatillos ajusteAmplitudGatillos;
 
     private int nextNodeId = FIRST_NODE_ID;
     private final Map<String, Map<Integer, Integer>> nodosActivos =
@@ -49,15 +51,33 @@ public class BandClient implements AutoCloseable {
     public BandClient(Configuraciones configuraciones) throws IOException {
         this(Objects.requireNonNull(configuraciones, "configuraciones").getHost(),
                 configuraciones.getPuerto(),
-                configuraciones);
+                configuraciones,
+                new AjusteAmplitudGatillos());
+    }
+
+    public BandClient(Configuraciones configuraciones,
+                      AjusteAmplitudGatillos ajusteAmplitudGatillos)
+            throws IOException {
+        this(Objects.requireNonNull(configuraciones, "configuraciones").getHost(),
+                configuraciones.getPuerto(),
+                configuraciones,
+                ajusteAmplitudGatillos);
     }
 
     public BandClient(String host, int port) throws IOException {
-        this(host, port, Configuraciones.getInstance());
+        this(host, port, Configuraciones.getInstance(),
+                new AjusteAmplitudGatillos());
     }
 
     public BandClient(String host, int port,
                       Configuraciones configuraciones) throws IOException {
+        this(host, port, configuraciones, new AjusteAmplitudGatillos());
+    }
+
+    public BandClient(String host, int port,
+                      Configuraciones configuraciones,
+                      AjusteAmplitudGatillos ajusteAmplitudGatillos)
+            throws IOException {
         Objects.requireNonNull(host, "host");
         if (host.isBlank()) {
             throw new IllegalArgumentException("El host no puede estar vacio");
@@ -70,6 +90,8 @@ public class BandClient implements AutoCloseable {
         this.port = port;
         this.configuraciones =
                 Objects.requireNonNull(configuraciones, "configuraciones");
+        this.ajusteAmplitudGatillos = Objects.requireNonNull(
+                ajusteAmplitudGatillos, "ajusteAmplitudGatillos");
         nodosActivos.put(PIANO, new HashMap<>());
         nodosActivos.put(BAJO, new HashMap<>());
         nodosActivos.put(ORGANO, new HashMap<>());
@@ -392,9 +414,9 @@ public class BandClient implements AutoCloseable {
                 "freq", midiToFreq(note),
                 "amp", amplitudEfectiva(0.3f),
                 "r1", ratios[0], "r2", ratios[1], "r3", ratios[2],
-                "a1", amplitudEfectiva(amps[0]),
-                "a2", amplitudEfectiva(amps[1]),
-                "a3", amplitudEfectiva(amps[2]));
+                "a1", amps[0],
+                "a2", amps[1],
+                "a3", amps[2]);
         registrarNota(ORGANO, note, id);
     }
 
@@ -450,9 +472,9 @@ public class BandClient implements AutoCloseable {
                     "r1", ratios[0],
                     "r2", ratios[1],
                     "r3", ratios[2],
-                    "a1", amplitudEfectiva(amps[0]),
-                    "a2", amplitudEfectiva(amps[1]),
-                    "a3", amplitudEfectiva(amps[2]));
+                    "a1", amps[0],
+                    "a2", amps[1],
+                    "a3", amps[2]);
         }
     }
 
@@ -470,9 +492,9 @@ public class BandClient implements AutoCloseable {
                 "r1", ratios[0],
                 "r2", ratios[1],
                 "r3", ratios[2],
-                "a1", amplitudEfectiva(amps[0]),
-                "a2", amplitudEfectiva(amps[1]),
-                "a3", amplitudEfectiva(amps[2]));
+                "a1", amps[0],
+                "a2", amps[1],
+                "a3", amps[2]);
         vocesActivas.get(ORGANO).put(voiceId, id);
     }
 
@@ -704,7 +726,7 @@ public class BandClient implements AutoCloseable {
             throw new IllegalStateException(
                     "La amplitud general debe estar entre 0 y 1");
         }
-        return amplitude * general;
+        return (float) (ajusteAmplitudGatillos.aplicar(amplitude) * general);
     }
 
     private static float midiToFreq(int note) {

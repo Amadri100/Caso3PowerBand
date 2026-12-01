@@ -501,7 +501,11 @@ final class ControladorDispositivos {
 
     private void asegurarSintetizadores() throws IOException {
         if (sintetizadores.size() != 3) {
-            BandClient nuevoCliente = new BandClient(Configuraciones.getInstance());
+            Control control =
+                    (Control) instrumentos.get(Constantes.NOMBRE_CONTROL);
+            BandClient nuevoCliente = new BandClient(
+                    Configuraciones.getInstance(),
+                    control.ajusteAmplitudGatillosCompartido());
             Map<IdSintetizador, Sintetizador> nuevos = new LinkedHashMap<>();
             nuevos.put(IdSintetizador.PIANO, new PianoSintetizador(nuevoCliente));
             nuevos.put(IdSintetizador.BAJO, new BajoSintetizador(nuevoCliente));

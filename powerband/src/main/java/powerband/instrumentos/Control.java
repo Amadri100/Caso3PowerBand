@@ -7,10 +7,11 @@ import java.util.concurrent.TimeUnit;
 
 import powerband.comandos.BusComandos;
 import powerband.comandos.Comando;
-import powerband.sintetizadores.Sintetizador;
-import powerband.sintetizadores.ParametrosNota;
 import powerband.input.EventoControl;
 import powerband.input.TipoComponenteControl;
+import powerband.sintetizadores.ParametrosNota;
+import powerband.sintetizadores.Sintetizador;
+import powerband.util.AjusteAmplitudGatillos;
 import powerband.util.Constantes;
 import powerband.util.ConstantesNotas;
 import powerband.util.Configuraciones;
@@ -25,8 +26,6 @@ public class Control extends Instrumento {
             new LinkedHashMap<>();
     private final Map<String, Long> ultimaPulsacionSuperior =
             new ConcurrentHashMap<>();
-    private double presionGatilloIzquierdo;
-    private double presionGatilloDerecho;
 
     public Control() {
         super(Constantes.NOMBRE_CONTROL);
@@ -38,6 +37,13 @@ public class Control extends Instrumento {
 
     public Control(Sintetizador sintetizador, BusComandos busComandos) {
         super(Constantes.NOMBRE_CONTROL, sintetizador, busComandos);
+    }
+
+    public Control(Sintetizador sintetizador,
+                   BusComandos busComandos,
+                   AjusteAmplitudGatillos ajusteAmplitudGatillos) {
+        super(Constantes.NOMBRE_CONTROL, sintetizador, busComandos,
+                ajusteAmplitudGatillos);
     }
 
     public Comando procesarEvento(EventoControl evento) {
@@ -53,6 +59,17 @@ public class Control extends Instrumento {
             return null;
         }
         if (evento.tipo() == TipoComponenteControl.BOTON) {
+            String nombre = evento.componenteId()
+                    .toLowerCase(java.util.Locale.ROOT);
+            if (esGatillo(nombre)) {
+                return procesarGatillo(new EventoControl(
+                        evento.dispositivoId(),
+                        evento.componenteId(),
+                        TipoComponenteControl.GATILLO,
+                        evento.presionado() ? 1.0 : 0.0,
+                        evento.presionado(),
+                        true));
+            }
             if (esBotonSuperior(evento.componenteId())
                     || esPresionStick(evento.componenteId())) {
                 return procesarBotonSuperior(evento);
@@ -96,7 +113,7 @@ public class Control extends Instrumento {
             ParametrosNota parametros = new ParametrosNota(
                     nota,
                     null,
-                    amplitudActual());
+                    Constantes.AMPLITUD_GENERAL_DEFECTO);
             if (iniciarNota(voiceId, parametros)) {
                 joysticksActivos.put(voiceId, nota);
                 regionesJoystick.put(voiceId, region);
@@ -115,62 +132,47 @@ public class Control extends Instrumento {
             return null;
         }
         actualizarNota(voiceId,
-                new ParametrosNota(nota, null, amplitudActual()));
+                new ParametrosNota(
+                        nota, null, Constantes.AMPLITUD_GENERAL_DEFECTO));
         joysticksActivos.put(voiceId, nota);
         regionesJoystick.put(voiceId, region);
         return null;
     }
 
     private Comando procesarGatillo(EventoControl evento) {
-        double presion = (evento.valor() + 1.0) / 2.0;
+        double presion = evento.valor() < 0.0
+                ? (evento.valor() + 1.0) / 2.0
+                : evento.valor();
         presion = Math.max(Constantes.PRESION_MINIMA,
                 Math.min(Constantes.PRESION_MAXIMA, presion));
         String nombre = evento.componenteId().toLowerCase(java.util.Locale.ROOT);
-        boolean derecho = nombre.contains("right")
+        boolean derecho = nombre.equals(Constantes.ID_GATILLO_DERECHO)
+                || nombre.endsWith(":rz")
+                || nombre.equals("rz")
+                || nombre.contains("right")
                 || nombre.contains("derecho")
-                || nombre.contains("gatillo-derecho")
-                || nombre.contains("gatillo_derecho")
-                || nombre.endsWith("rz")
-                || nombre.equals("rz");
-        boolean izquierdo = nombre.contains("left")
-                || nombre.contains("izquierdo")
-                || nombre.contains("gatillo-izquierdo")
-                || nombre.contains("gatillo_izquierdo")
-                || nombre.contains("brake")
+                || nombre.contains("accelerator")
+                || nombre.contains("gas")
+                || nombre.endsWith(":r2")
+                || nombre.endsWith(":rt");
+        boolean izquierdo = nombre.equals(Constantes.ID_GATILLO_IZQUIERDO)
                 || nombre.endsWith(":lz")
                 || nombre.equals("lz")
                 || nombre.endsWith(":z")
-                || nombre.equals("z");
-        if (derecho) {
-            presionGatilloDerecho = presion;
-        } else if (izquierdo) {
-            presionGatilloIzquierdo = presion;
+                || nombre.equals("z")
+                || nombre.contains("left")
+                || nombre.contains("izquierdo")
+                || nombre.contains("brake")
+                || nombre.endsWith(":l2")
+                || nombre.endsWith(":lt");
+        if (derecho || izquierdo) {
+            ajusteAmplitudGatillos().establecerPresion(derecho, presion);
         }
-        actualizarAmplitudTodasLasNotas();
         return null;
     }
 
     public void actualizarAmplitudTodasLasNotas() {
-        if (!comprobarSintetizador()) {
-            return;
-        }
-        double amplitud = amplitudActual();
-        java.util.LinkedHashSet<String> voces =
-                new java.util.LinkedHashSet<>();
-        voces.addAll(botonesActivos.keySet());
-        voces.addAll(joysticksActivos.keySet());
-        for (String voiceId : voces) {
-            Integer nota = botonesActivos.containsKey(voiceId)
-                    ? botonesActivos.get(voiceId)
-                    : joysticksActivos.containsKey(voiceId)
-                    ? joysticksActivos.get(voiceId)
-                    : null;
-            if (nota == null) {
-                continue;
-            }
-            actualizarNota(voiceId,
-                    new ParametrosNota(nota, null, amplitud));
-        }
+        actualizarAmplitudVocesActivas();
     }
 
     private int region(double valor) {
@@ -203,14 +205,16 @@ public class Control extends Instrumento {
             if (notaActiva != null) {
                 actualizarNota(voiceId,
                         new ParametrosNota(
-                                notaActiva, null, amplitudActual()));
+                                notaActiva,
+                                null,
+                                Constantes.AMPLITUD_GENERAL_DEFECTO));
                 return null;
             }
             int nota = notaBoton(voiceId);
             ParametrosNota parametros = new ParametrosNota(
                     nota,
                     null,
-                    amplitudActual());
+                    Constantes.AMPLITUD_GENERAL_DEFECTO);
             if (!iniciarNota(voiceId, parametros)) {
                 return null;
             }
@@ -229,10 +233,21 @@ public class Control extends Instrumento {
         String nombre = componenteId.toLowerCase(java.util.Locale.ROOT);
         return nombre.contains("l1")
                 || nombre.contains("r1")
-                || nombre.contains("l2")
-                || nombre.contains("r2")
                 || nombre.contains("lb")
                 || nombre.contains("rb");
+    }
+
+    private boolean esGatillo(String nombre) {
+        return nombre.contains("l2")
+                || nombre.contains("r2")
+                || nombre.contains("left trigger")
+                || nombre.contains("right trigger")
+                || nombre.contains("gatillo-izquierdo")
+                || nombre.contains("gatillo-derecho")
+                || nombre.contains("brake")
+                || nombre.contains("accelerator")
+                || nombre.endsWith(":lt")
+                || nombre.endsWith(":rt");
     }
 
     private boolean esPresionStick(String componenteId) {
@@ -257,7 +272,7 @@ public class Control extends Instrumento {
         ejecutarNotaPuntual(new ParametrosNota(
                 nota,
                 Constantes.DURACION_NOTA_SUPERIOR_CONTROL_MS,
-                amplitudActual()));
+                Constantes.AMPLITUD_GENERAL_DEFECTO));
         return null;
     }
 
@@ -370,7 +385,7 @@ public class Control extends Instrumento {
         ejecutarNotaPuntual(new ParametrosNota(
                 nota,
                 Constantes.DURACION_NOTA_SUPERIOR_CONTROL_MS,
-                amplitudActual()));
+                Constantes.AMPLITUD_GENERAL_DEFECTO));
     }
 
     private int notaBoton(String componenteId) {
@@ -388,18 +403,12 @@ public class Control extends Instrumento {
     }
 
     public double amplitudActual() {
-        double nivelConfigurado = amplitudConfigurada();
-        double amplitudBase = nivelConfigurado
-                * (1.0 - Constantes.AMPLITUD_INCREMENTO_GATILLO_DERECHO);
-        double amplitud = amplitudBase
-                + presionGatilloDerecho
-                        * Constantes.AMPLITUD_INCREMENTO_GATILLO_DERECHO
-                        * nivelConfigurado
-                - presionGatilloIzquierdo
-                        * Constantes.AMPLITUD_DECREMENTO_GATILLO_IZQUIERDO
-                        * nivelConfigurado;
-        return Math.max(Constantes.AMPLITUD_MINIMA,
-                Math.min(Constantes.AMPLITUD_MAXIMA, amplitud));
+        return amplitudConfigurada()
+                * ajusteAmplitudGatillos().factorActual();
+    }
+
+    public AjusteAmplitudGatillos ajusteAmplitudGatillosCompartido() {
+        return ajusteAmplitudGatillos();
     }
 
     @Override
@@ -413,8 +422,7 @@ public class Control extends Instrumento {
         botonesActivos.clear();
         joysticksActivos.clear();
         regionesJoystick.clear();
-        presionGatilloIzquierdo = 0.0;
-        presionGatilloDerecho = 0.0;
+        ajusteAmplitudGatillos().restablecer();
         ultimaPulsacionSuperior.clear();
         super.restablecerAFabrica();
     }

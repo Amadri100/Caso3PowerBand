@@ -1,6 +1,8 @@
 package powerband.instrumentos;
 
+import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 
 import powerband.comandos.BusComandos;
 import powerband.comandos.Comando;
@@ -11,9 +13,10 @@ import powerband.comandos.ComandoPuntual;
 import powerband.logging.Log;
 import powerband.logging.LoggerPowerBand;
 import powerband.logging.OrigenLog;
-import powerband.sintetizadores.Sintetizador;
 import powerband.sintetizadores.ParametrosNota;
+import powerband.sintetizadores.Sintetizador;
 import powerband.excepciones.ConstantesExcepciones;
+import powerband.util.AjusteAmplitudGatillos;
 import powerband.util.ConstantesNotas;
 
 public abstract class Instrumento {
@@ -21,17 +24,29 @@ public abstract class Instrumento {
     private boolean advertenciaSinSintetizador;
     private Sintetizador sintetizador;
     private final BusComandos busComandos;
+    private final AjusteAmplitudGatillos ajusteAmplitudGatillos;
+    private final Map<String, ParametrosNota> vocesActivas =
+            new ConcurrentHashMap<>();
 
     protected Instrumento(String nombre) {
-        this(nombre, null, new BusComandos());
+        this(nombre, null, new BusComandos(),
+                new AjusteAmplitudGatillos());
     }
 
     protected Instrumento(String nombre, Sintetizador sintetizador) {
-        this(nombre, sintetizador, new BusComandos());
+        this(nombre, sintetizador, new BusComandos(),
+                new AjusteAmplitudGatillos());
     }
 
     protected Instrumento(String nombre, Sintetizador sintetizador,
                          BusComandos busComandos) {
+        this(nombre, sintetizador, busComandos,
+                new AjusteAmplitudGatillos());
+    }
+
+    protected Instrumento(String nombre, Sintetizador sintetizador,
+                          BusComandos busComandos,
+                          AjusteAmplitudGatillos ajusteAmplitudGatillos) {
         Objects.requireNonNull(nombre, "nombre");
         if (nombre.isBlank()) {
             throw new IllegalArgumentException(
@@ -40,6 +55,10 @@ public abstract class Instrumento {
         this.nombre = nombre;
         this.sintetizador = sintetizador;
         this.busComandos = Objects.requireNonNull(busComandos, "busComandos");
+        this.ajusteAmplitudGatillos = Objects.requireNonNull(
+                ajusteAmplitudGatillos, "ajusteAmplitudGatillos");
+        this.ajusteAmplitudGatillos.agregarObservador(
+                this::actualizarVocesPorGatillos);
     }
 
     public String nombre() {
@@ -57,6 +76,9 @@ public abstract class Instrumento {
     public synchronized Sintetizador reemplazarSintetizador(
             Sintetizador nuevoSintetizador) {
         Sintetizador anterior = sintetizador;
+        if (anterior != nuevoSintetizador) {
+            vocesActivas.clear();
+        }
         sintetizador = nuevoSintetizador;
         if (nuevoSintetizador != null) {
             advertenciaSinSintetizador = false;
@@ -69,11 +91,13 @@ public abstract class Instrumento {
         Objects.requireNonNull(sintetizadorRetirar, "sintetizadorRetirar");
         if (sintetizador == sintetizadorRetirar) {
             sintetizador = null;
+            vocesActivas.clear();
         }
     }
 
     public void retirarSintetizador() {
         sintetizador = null;
+        vocesActivas.clear();
     }
 
     public synchronized boolean asignarSintetizador(
@@ -84,6 +108,7 @@ public abstract class Instrumento {
         if (sintetizador == nuevoSintetizador) {
             return true;
         }
+        vocesActivas.clear();
         sintetizador = nuevoSintetizador;
         advertenciaSinSintetizador = false;
         return true;
@@ -96,6 +121,7 @@ public abstract class Instrumento {
             anterior = sintetizador;
             sintetizador = null;
             advertenciaSinSintetizador = false;
+            vocesActivas.clear();
         }
         if (anterior != null) {
             try {
@@ -115,6 +141,10 @@ public abstract class Instrumento {
 
     public BusComandos busComandos() {
         return busComandos;
+    }
+
+    protected AjusteAmplitudGatillos ajusteAmplitudGatillos() {
+        return ajusteAmplitudGatillos;
     }
 
     public boolean ejecutarNotaPuntual(ParametrosNota parametros) {
@@ -142,6 +172,7 @@ public abstract class Instrumento {
         Comando comando = new ComandoInicio(
                 sintetizador(), voiceId, parametros);
         enviarComando(comando);
+        vocesActivas.put(voiceId, parametros);
         return true;
     }
 
@@ -163,6 +194,7 @@ public abstract class Instrumento {
         Comando comando = new ComandoActualizacion(
                 sintetizador(), voiceId, parametros);
         enviarComando(comando);
+        vocesActivas.put(voiceId, parametros);
         return true;
     }
 
@@ -186,6 +218,7 @@ public abstract class Instrumento {
                 sintetizador(), voiceId,
                 new ParametrosNota(ConstantesNotas.DO4));
         enviarComando(comando);
+        vocesActivas.remove(voiceId);
         return true;
     }
 
@@ -195,11 +228,23 @@ public abstract class Instrumento {
         }
         try {
             sintetizador().liberarTodasLasNotas();
+            vocesActivas.clear();
             return true;
         } catch (RuntimeException fallo) {
             registrarError("No se pudieron liberar las notas sostenidas", fallo);
             return false;
         }
+    }
+
+    protected void actualizarAmplitudVocesActivas() {
+        for (Map.Entry<String, ParametrosNota> entrada
+                : Map.copyOf(vocesActivas).entrySet()) {
+            actualizarNota(entrada.getKey(), entrada.getValue());
+        }
+    }
+
+    private void actualizarVocesPorGatillos() {
+        actualizarAmplitudVocesActivas();
     }
 
     private boolean validarVozParametros(
