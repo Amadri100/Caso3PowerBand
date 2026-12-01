@@ -238,7 +238,7 @@ public class EntradaMicrofono extends Entrada {
                     throw new IllegalStateException(
                             "No hay un microfono seleccionado");
                 } else {
-                    // Solo info del asignado
+                    // Filtrado de dispositivos disponibles para obtener el seleccionado
                     Mixer.Info info = List.of(AudioSystem.getMixerInfo()).stream()
                             .filter(candidato -> identificador(candidato).equals(seleccionado))
                             .filter(candidato -> AudioSystem.getMixer(candidato)
@@ -312,4 +312,6 @@ public class EntradaMicrofono extends Entrada {
         return ((Number) Configuraciones.getInstance().getOpcion(
                 Constantes.OPCION_UMBRAL_MICROFONO)).doubleValue();
     }
+
+ 
 }

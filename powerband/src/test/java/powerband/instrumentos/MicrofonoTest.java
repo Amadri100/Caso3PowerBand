@@ -1,6 +1,8 @@
 package powerband.instrumentos;
 
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
@@ -73,6 +75,27 @@ class MicrofonoTest {
             assertFalse(microfono.vozActiva());
             assertEquals(1, sintetizador.finalizaciones);
         } finally {
+            microfono.restablecerAFabrica();
+        }
+    }
+
+    @Test
+    void finalizaLaVozAunqueSeRepitanLasNotificacionesDeSilencio()
+            throws Exception {
+        SintetizadorFalso sintetizador = new SintetizadorFalso();
+        Microfono microfono = new Microfono(sintetizador, new BusComandos());
+        ScheduledExecutorService silencios =
+                Executors.newSingleThreadScheduledExecutor();
+        try {
+            microfono.convertirFrecuencia(440.0, 0.8);
+            silencios.scheduleAtFixedRate(
+                    microfono::procesarSilencio, 0, 10, TimeUnit.MILLISECONDS);
+
+            assertTrue(sintetizador.finalizada.await(1, TimeUnit.SECONDS));
+            assertFalse(microfono.vozActiva());
+            assertEquals(1, sintetizador.finalizaciones);
+        } finally {
+            silencios.shutdownNow();
             microfono.restablecerAFabrica();
         }
     }

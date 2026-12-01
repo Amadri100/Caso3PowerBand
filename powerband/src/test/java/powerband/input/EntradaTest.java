@@ -205,8 +205,15 @@ class EntradaTest {
 
             entrada.procesarFrecuencia(440.0, 0.19);
             entrada.procesarFrecuencia(440.0, 0.2);
+            entrada.procesarFrecuencia(440.0, 0.21);
 
-            assertEquals(1, eventos.get());
+            configuraciones.setOpcion(
+                    Constantes.OPCION_UMBRAL_MICROFONO, 0.3);
+
+            entrada.procesarFrecuencia(440.0, 0.29);
+            entrada.procesarFrecuencia(440.0, 0.3);
+
+            assertEquals(3, eventos.get());
         } finally {
             entrada.close();
             configuraciones.setOpcion(

@@ -15,6 +15,7 @@ public class Microfono extends Instrumento {
 
     private final ScheduledExecutorService temporizador;
     private volatile ScheduledFuture<?> finalizacionPendiente;
+    private int debugTemp = 1;
     private volatile boolean vozActiva;
     private volatile boolean silenciado;
 
@@ -87,10 +88,10 @@ public class Microfono extends Instrumento {
         return null;
     }
 
-    public Comando procesarFrecuencia(double frecuenciaHz,
+   /* public Comando procesarFrecuencia(double frecuenciaHz,
                                       double amplitud) {
         return convertirFrecuencia(frecuenciaHz, amplitud);
-    }
+    }*/
 
     public double frecuenciaAMidi(double frecuenciaHz) {
         if (!Double.isFinite(frecuenciaHz) || frecuenciaHz <= 0.0) {
@@ -119,7 +120,7 @@ public class Microfono extends Instrumento {
     }
 
     public synchronized void procesarSilencio() {
-        if (!vozActiva) {
+        if (!vozActiva || finalizacionPendiente != null) {
             return;
         }
         programarFinalizacion();
@@ -138,6 +139,7 @@ public class Microfono extends Instrumento {
     }
 
     public synchronized void finalizarVozTrasEspera() {
+
         if (!vozActiva) {
             return;
         }

@@ -60,13 +60,31 @@ class ConfiguracionesTest {
         Configuraciones configuraciones = new Configuraciones();
 
         configuraciones.setOpcion(
+                Constantes.OPCION_UMBRAL_MICROFONO, 0.0);
+        assertEquals(0.0, configuraciones.getOpcion(
+                Constantes.OPCION_UMBRAL_MICROFONO));
+        configuraciones.setOpcion(
+                Constantes.OPCION_UMBRAL_MICROFONO, 1.0);
+        assertEquals(1.0, configuraciones.getOpcion(
+                Constantes.OPCION_UMBRAL_MICROFONO));
+
+        configuraciones.setOpcion(
                 Constantes.OPCION_UMBRAL_MICROFONO, 0.15);
 
         assertEquals(0.15, configuraciones.getOpcion(
                 Constantes.OPCION_UMBRAL_MICROFONO));
         assertThrows(IllegalArgumentException.class,
                 () -> configuraciones.setOpcion(
+                        Constantes.OPCION_UMBRAL_MICROFONO, Double.NaN));
+        assertThrows(IllegalArgumentException.class,
+                () -> configuraciones.setOpcion(
+                        Constantes.OPCION_UMBRAL_MICROFONO, -0.1));
+        assertThrows(IllegalArgumentException.class,
+                () -> configuraciones.setOpcion(
                         Constantes.OPCION_UMBRAL_MICROFONO, 1.1));
+        assertThrows(IllegalArgumentException.class,
+                () -> configuraciones.setOpcion(
+                        Constantes.OPCION_UMBRAL_MICROFONO, "0.5"));
         assertThrows(IllegalArgumentException.class,
                 () -> configuraciones.eliminarOpcion(
                         Constantes.OPCION_UMBRAL_MICROFONO));
