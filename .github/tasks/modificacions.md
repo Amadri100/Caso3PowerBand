@@ -47,3 +47,4 @@ updated: 2026-11-23
 - [x] T-396 | Corrección del proveedor Windows Raw Input | status: done | deps: T-393
 # 5 Fixes a funcionamiento II
 - [x] T-400 | Eliminación de rutas antiguas del control | status: done | deps: T-370, T-372, T-373, T-374, T-375, T-376, T-377, T-378
+- [ ] T-401 | Minimo de amplitud para el microfono | status: todo | deps: T-380, T-381
