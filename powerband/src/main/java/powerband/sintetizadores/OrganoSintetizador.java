@@ -46,10 +46,7 @@ public final class OrganoSintetizador implements Sintetizador {
             throw new IllegalArgumentException(
                     "Una ejecución puntual requiere duración");
         }
-        iniciarNotaPuntual(new double[] {
-                parametros.notaMidi(),
-                parametros.duracionMs()
-        });
+        iniciarNotaPuntual(parametros);
     }
 
     @Override
@@ -145,21 +142,23 @@ public final class OrganoSintetizador implements Sintetizador {
         }
     }
 
-    private void iniciarNotaPuntual(double[] parametros) {
-        validarCantidad(parametros, 2, 2, "organo");
-        int nota = notaMidi(parametros[0], "organo");
-        int duracion = duracionMs(parametros[1], "organo");
+    private void iniciarNotaPuntual(ParametrosNota parametros) {
         float[] razones = {
                 (float) Constantes.RAZON_ORGANO_1,
                 (float) Constantes.RAZON_ORGANO_2,
                 (float) Constantes.RAZON_ORGANO_3
         };
+        float amplitud = (float) parametros.amplitud();
         float[] amplitudes = {
-                (float) Constantes.AMPLITUD_ORGANO_1,
-                (float) Constantes.AMPLITUD_ORGANO_2,
-                (float) Constantes.AMPLITUD_ORGANO_3
+                amplitud * (float) Constantes.AMPLITUD_ORGANO_1,
+                amplitud * (float) Constantes.AMPLITUD_ORGANO_2,
+                amplitud * (float) Constantes.AMPLITUD_ORGANO_3
         };
-        iniciarNota(nota, razones, amplitudes, duracion);
+        iniciarNota(
+                parametros.notaMidi(),
+                razones,
+                amplitudes,
+                parametros.duracionMs());
     }
 
     private void iniciarNota(int nota, float[] razones, float[] amplitudes,

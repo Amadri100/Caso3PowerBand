@@ -1,5 +1,8 @@
 package powerband.instrumentos;
 
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
 import org.junit.jupiter.api.Test;
 
 import powerband.comandos.BusComandos;
@@ -59,11 +62,27 @@ class MicrofonoTest {
         }
     }
 
+    @Test
+    void liberaLaVozSiLaCapturaDejaDeEnviarMuestras() throws Exception {
+        SintetizadorFalso sintetizador = new SintetizadorFalso();
+        Microfono microfono = new Microfono(sintetizador, new BusComandos());
+        try {
+            microfono.convertirFrecuencia(440.0, 0.8);
+
+            assertTrue(sintetizador.finalizada.await(2, TimeUnit.SECONDS));
+            assertFalse(microfono.vozActiva());
+            assertEquals(1, sintetizador.finalizaciones);
+        } finally {
+            microfono.restablecerAFabrica();
+        }
+    }
+
     private static final class SintetizadorFalso implements Sintetizador {
 
         private boolean vozActiva;
         private int inicios;
         private int finalizaciones;
+        private final CountDownLatch finalizada = new CountDownLatch(1);
 
         @Override
         public IdSintetizador id() {
@@ -80,6 +99,7 @@ class MicrofonoTest {
         public void finalizar(String voiceId) {
             vozActiva = false;
             finalizaciones++;
+            finalizada.countDown();
         }
 
         @Override

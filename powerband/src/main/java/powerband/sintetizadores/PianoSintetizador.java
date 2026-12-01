@@ -31,7 +31,8 @@ public final class PianoSintetizador implements Sintetizador {
                 () -> bandClient.playPiano(
                         parametros.notaMidi(),
                         parametros.duracionMs(),
-                        true));
+                        true,
+                        (float) parametros.amplitud()));
     }
 
     @Override

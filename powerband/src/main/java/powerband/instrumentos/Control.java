@@ -3,9 +3,6 @@ package powerband.instrumentos;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 import powerband.comandos.BusComandos;
@@ -26,20 +23,8 @@ public class Control extends Instrumento {
             new LinkedHashMap<>();
     private final Map<String, Integer> regionesJoystick =
             new LinkedHashMap<>();
-    private final Map<String, Integer> flechasActivas =
-            new LinkedHashMap<>();
-    private final Map<String, ScheduledFuture<?>> temporizadoresFlecha =
-            new LinkedHashMap<>();
     private final Map<String, Long> ultimaPulsacionSuperior =
             new ConcurrentHashMap<>();
-    private final ScheduledExecutorService temporizador =
-            Executors.newSingleThreadScheduledExecutor(
-                    tarea -> {
-                        Thread hilo = new Thread(tarea,
-                                "control-flechas");
-                        hilo.setDaemon(true);
-                        return hilo;
-                    });
     private double presionGatilloIzquierdo;
     private double presionGatilloDerecho;
 
@@ -151,8 +136,11 @@ public class Control extends Instrumento {
                 || nombre.contains("izquierdo")
                 || nombre.contains("gatillo-izquierdo")
                 || nombre.contains("gatillo_izquierdo")
-                || nombre.endsWith("lz")
-                || nombre.equals("lz");
+                || nombre.contains("brake")
+                || nombre.endsWith(":lz")
+                || nombre.equals("lz")
+                || nombre.endsWith(":z")
+                || nombre.equals("z");
         if (derecho) {
             presionGatilloDerecho = presion;
         } else if (izquierdo) {
@@ -182,11 +170,6 @@ public class Control extends Instrumento {
             }
             actualizarNota(voiceId,
                     new ParametrosNota(nota, null, amplitud));
-        }
-        Integer notaFlecha = flechasActivas.get("flechas");
-        if (notaFlecha != null) {
-            actualizarNota("control:flechas",
-                    new ParametrosNota(notaFlecha, null, amplitud));
         }
     }
 
@@ -219,14 +202,15 @@ public class Control extends Instrumento {
             Integer notaActiva = botonesActivos.get(voiceId);
             if (notaActiva != null) {
                 actualizarNota(voiceId,
-                        new ParametrosNota(notaActiva));
+                        new ParametrosNota(
+                                notaActiva, null, amplitudActual()));
                 return null;
             }
             int nota = notaBoton(voiceId);
             ParametrosNota parametros = new ParametrosNota(
                     nota,
                     null,
-                    amplitudConfigurada());
+                    amplitudActual());
             if (!iniciarNota(voiceId, parametros)) {
                 return null;
             }
@@ -265,18 +249,23 @@ public class Control extends Instrumento {
         long momento = System.nanoTime();
         Long anterior =
                 ultimaPulsacionSuperior.get(evento.componenteId());
-        if (anterior != null
-                && momento - anterior
-                        < TimeUnit.MILLISECONDS.toNanos(
-                                Constantes.ANTIRREBOTE_CONTROL_MS)) {
+        if (pulsacionReciente(anterior, momento)) {
             return null;
         }
         ultimaPulsacionSuperior.put(evento.componenteId(), momento);
         int nota = notaBotonSuperior(evento.componenteId());
         ejecutarNotaPuntual(new ParametrosNota(
                 nota,
-                Constantes.DURACION_NOTA_SUPERIOR_CONTROL_MS));
+                Constantes.DURACION_NOTA_SUPERIOR_CONTROL_MS,
+                amplitudActual()));
         return null;
+    }
+
+    private boolean pulsacionReciente(Long anterior, long momento) {
+        return anterior != null
+                && momento - anterior
+                        < TimeUnit.MILLISECONDS.toNanos(
+                                Constantes.ANTIRREBOTE_CONTROL_MS);
     }
 
     private int notaBotonSuperior(String componenteId) {
@@ -322,21 +311,13 @@ public class Control extends Instrumento {
     private Comando procesarFlecha(EventoControl evento) {
         if (evento.presionado()) {
             activarFlecha(evento.componenteId());
-        } else {
-            programarFinalizacionFlecha();
         }
         return null;
     }
 
     private Comando procesarSombrero(EventoControl evento) {
-        if (evento.valor() <= -0.85) {
-            programarFinalizacionFlecha();
-            return null;
-        }
         Integer direccion = direccionSombrero(evento.valor());
-        if (direccion == null) {
-            programarFinalizacionFlecha();
-        } else {
+        if (direccion != null) {
             activarFlechaDireccion(direccion);
         }
         return null;
@@ -379,41 +360,17 @@ public class Control extends Instrumento {
     }
 
     private void activarFlechaDireccion(int nota) {
-        ScheduledFuture<?> anterior =
-                temporizadoresFlecha.remove("flechas");
-        if (anterior != null) {
-            anterior.cancel(false);
+        long momento = System.nanoTime();
+        String clave = "flecha:" + nota;
+        Long anterior = ultimaPulsacionSuperior.get(clave);
+        if (pulsacionReciente(anterior, momento)) {
+            return;
         }
-        Integer notaActiva = flechasActivas.get("flechas");
-        if (notaActiva == null) {
-            if (iniciarNota("control:flechas",
-                    new ParametrosNota(nota, null, amplitudActual()))) {
-                flechasActivas.put("flechas", nota);
-            }
-        } else if (notaActiva != nota) {
-            actualizarNota("control:flechas",
-                    new ParametrosNota(nota, null, amplitudActual()));
-            flechasActivas.put("flechas", nota);
-        }
-    }
-
-    private void programarFinalizacionFlecha() {
-        ScheduledFuture<?> anterior =
-                temporizadoresFlecha.remove("flechas");
-        if (anterior != null) {
-            anterior.cancel(false);
-        }
-        temporizadoresFlecha.put("flechas",
-                temporizador.schedule(this::finalizarFlecha,
-                        Constantes.TIEMPO_ESPERA_CONTROL_MS,
-                        TimeUnit.MILLISECONDS));
-    }
-
-    private synchronized void finalizarFlecha() {
-        temporizadoresFlecha.remove("flechas");
-        if (flechasActivas.remove("flechas") != null) {
-            finalizarNota("control:flechas");
-        }
+        ultimaPulsacionSuperior.put(clave, momento);
+        ejecutarNotaPuntual(new ParametrosNota(
+                nota,
+                Constantes.DURACION_NOTA_SUPERIOR_CONTROL_MS,
+                amplitudActual()));
     }
 
     private int notaBoton(String componenteId) {
@@ -430,16 +387,17 @@ public class Control extends Instrumento {
         return joysticksActivos.containsKey(voiceId);
     }
 
-    public boolean flechaActiva() {
-        return flechasActivas.containsKey("flechas");
-    }
-
     public double amplitudActual() {
-        double amplitud = amplitudConfigurada()
+        double nivelConfigurado = amplitudConfigurada();
+        double amplitudBase = nivelConfigurado
+                * (1.0 - Constantes.AMPLITUD_INCREMENTO_GATILLO_DERECHO);
+        double amplitud = amplitudBase
                 + presionGatilloDerecho
                         * Constantes.AMPLITUD_INCREMENTO_GATILLO_DERECHO
+                        * nivelConfigurado
                 - presionGatilloIzquierdo
-                        * Constantes.AMPLITUD_DECREMENTO_GATILLO_IZQUIERDO;
+                        * Constantes.AMPLITUD_DECREMENTO_GATILLO_IZQUIERDO
+                        * nivelConfigurado;
         return Math.max(Constantes.AMPLITUD_MINIMA,
                 Math.min(Constantes.AMPLITUD_MAXIMA, amplitud));
     }
@@ -452,17 +410,9 @@ public class Control extends Instrumento {
         for (String voiceId : joysticksActivos.keySet()) {
             finalizarNota(voiceId);
         }
-        if (flechasActivas.containsKey("flechas")) {
-            finalizarNota("control:flechas");
-        }
         botonesActivos.clear();
         joysticksActivos.clear();
         regionesJoystick.clear();
-        for (ScheduledFuture<?> temporizador : temporizadoresFlecha.values()) {
-            temporizador.cancel(false);
-        }
-        temporizadoresFlecha.clear();
-        flechasActivas.clear();
         presionGatilloIzquierdo = 0.0;
         presionGatilloDerecho = 0.0;
         ultimaPulsacionSuperior.clear();

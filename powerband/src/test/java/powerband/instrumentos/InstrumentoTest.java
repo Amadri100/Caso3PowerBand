@@ -199,7 +199,7 @@ class InstrumentoTest {
         control.procesarEvento(new EventoControl(
                 "control:GAMEPAD:Mando", "control:lz",
                 TipoComponenteControl.GATILLO, 1.0, true, true));
-        assertEquals(1.0, control.amplitudActual(), 0.0001);
+        assertEquals(0.75, control.amplitudActual(), 0.0001);
         assertEquals(0, sintetizador.ejecucionesPuntuales);
     }
 
@@ -227,19 +227,23 @@ class InstrumentoTest {
                 "control:GAMEPAD:Mando", "control:pov",
                 TipoComponenteControl.SOMBRERO,
                 0.0, true, false));
-        assertTrue(control.flechaActiva());
 
         control.procesarEvento(new EventoControl(
                 "control:GAMEPAD:Mando", "control:pov",
                 TipoComponenteControl.SOMBRERO,
                 0.25, true, false));
-        assertTrue(control.flechaActiva());
 
         control.procesarEvento(new EventoControl(
                 "control:GAMEPAD:Mando", "control:pov",
                 TipoComponenteControl.SOMBRERO,
                 -1.0, false, false));
-        assertTrue(control.flechaActiva());
+        assertEquals(2, sintetizador.ejecucionesPuntuales);
+        assertEquals(0, sintetizador.inicios);
+        assertEquals(
+                Constantes.DURACION_NOTA_SUPERIOR_CONTROL_MS,
+                sintetizador.ultimaNotaPuntual.duracionMs());
+        assertEquals(Constantes.NOTA_FLECHA_DERECHA,
+                sintetizador.ultimaNotaPuntual.notaMidi());
     }
 
     @Test
@@ -281,6 +285,7 @@ class InstrumentoTest {
         private int notaActualizada;
         private double amplitudActualizada;
         private boolean vozActiva;
+        private ParametrosNota ultimaNotaPuntual;
 
         @Override
         public IdSintetizador id() {
@@ -295,6 +300,7 @@ class InstrumentoTest {
         @Override
         public void ejecutarPuntual(ParametrosNota parametros) {
             ejecucionesPuntuales++;
+            ultimaNotaPuntual = parametros;
         }
 
         @Override

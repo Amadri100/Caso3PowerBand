@@ -151,6 +151,7 @@ class CicloGrabacionReproduccionTest {
         new FinalizadorGrabacion(
                 grabador, archivos, () -> 1_700_000_000_000L)
                 .finalizar("SesionIntegrada");
+        microfono.restablecerAFabrica();
 
         CargadorGrabaciones cargador =
                 new CargadorGrabaciones(archivos);

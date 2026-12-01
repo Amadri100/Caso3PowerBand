@@ -87,27 +87,40 @@ public class BandClient implements AutoCloseable {
 
     /** Classic piano chord, major or minor, built on the given fundamental. */
     public void playPiano(int note, int durMs, boolean major) throws IOException {
+        playPiano(note, durMs, major, 0.3f);
+    }
+
+    public void playPiano(
+            int note, int durMs, boolean major, float amplitude)
+            throws IOException {
         validarNotaMidi(note);
         validarDuracion(durMs);
+        validarAmplitud(amplitude);
         sNew("classicPiano",
                 "note", note,
                 "durMs", durMs,
                 "third", major ? 4 : 3,
                 "sostenida", 0,
                 "gate", 1,
-                "amp", amplitudEfectiva(0.3f));
+                "amp", amplitudEfectiva(amplitude));
     }
 
     /** String bass note with a duration in milliseconds. */
     public void playBass(int note, int durMs) throws IOException {
+        playBass(note, durMs, 0.5f);
+    }
+
+    public void playBass(int note, int durMs, float amplitude)
+            throws IOException {
         validarNotaMidi(note);
         validarDuracion(durMs);
+        validarAmplitud(amplitude);
         sNew("stringBass",
                 "note", note,
                 "durMs", durMs,
                 "sostenida", 0,
                 "gate", 1,
-                "amp", amplitudEfectiva(0.5f));
+                "amp", amplitudEfectiva(amplitude));
     }
 
     public synchronized void startPiano(int note, boolean major)

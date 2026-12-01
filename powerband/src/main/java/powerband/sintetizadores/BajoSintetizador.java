@@ -30,7 +30,8 @@ public final class BajoSintetizador implements Sintetizador {
         enviar("enviar la nota de bajo",
                 () -> bandClient.playBass(
                         parametros.notaMidi(),
-                        parametros.duracionMs()));
+                        parametros.duracionMs(),
+                        (float) parametros.amplitud()));
     }
 
     @Override

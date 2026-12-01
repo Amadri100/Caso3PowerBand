@@ -59,7 +59,16 @@ La misma pantalla permite silenciar el micrófono sin detener la captura.
 En **Configuración**, ajuste **Umbral de entrada del micrófono** para cambiar
 el nivel RMS mínimo que cuenta como sonido. Si el nivel cae por debajo del
 umbral o deja de detectarse un tono, la nota sostenida se libera tras una pausa
-breve; silenciar el micrófono la libera de inmediato.
+breve. También se libera automáticamente si la captura deja de entregar
+muestras después de un tono válido; silenciar el micrófono la libera de
+inmediato.
+
+En un mando, el gatillo derecho aumenta y el izquierdo reduce la amplitud de
+las notas sostenidas; los ejes `RZ` y `Z` corresponden respectivamente a esos
+gatillos en mandos JInput comunes. El control parte del 75% del nivel máximo
+configurado para dejar margen al gatillo derecho; las notas de la cruz usan
+ese mismo nivel y tienen duración limitada para que una liberación que el
+mando no reporte no las deje sonando indefinidamente.
 
 Los micrófonos se filtran por soporte para captura PCM de 44,1 kHz, 16 bits y
 un canal. Los controles se filtran por tipo y componentes de JInput. Cuando la

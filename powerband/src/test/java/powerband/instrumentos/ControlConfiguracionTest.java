@@ -34,8 +34,52 @@ class ControlConfiguracionTest {
                     true,
                     false));
 
-            assertEquals(0.4, sintetizador.ultimaNota.amplitud());
-            assertEquals(0.4, control.amplitudActual());
+            assertEquals(0.3, sintetizador.ultimaNota.amplitud(), 0.0001);
+            assertEquals(0.3, control.amplitudActual(), 0.0001);
+        } finally {
+            control.restablecerAFabrica();
+            configuraciones.setOpcion(
+                    Constantes.OPCION_AMPLITUD_GENERAL,
+                    amplitudAnterior);
+        }
+    }
+
+    @Test
+    void gatillosIzquierdoYZAjustanElVolumenEnAmbosSentidos() {
+        Configuraciones configuraciones = Configuraciones.getInstance();
+        Object amplitudAnterior = configuraciones.getOpcion(
+                Constantes.OPCION_AMPLITUD_GENERAL);
+        SintetizadorFalso sintetizador = new SintetizadorFalso();
+        Control control = new Control(sintetizador, new BusComandos());
+        try {
+            configuraciones.setOpcion(
+                    Constantes.OPCION_AMPLITUD_GENERAL, 0.4);
+            control.procesarEvento(new EventoControl(
+                    "control:test", "control:button0",
+                    TipoComponenteControl.BOTON, 1.0, true, false));
+
+            control.procesarEvento(new EventoControl(
+                    "control:test", "control:rz",
+                    TipoComponenteControl.GATILLO, 1.0, true, true));
+            assertEquals(0.4, control.amplitudActual(), 0.0001);
+            assertEquals(0.4, sintetizador.ultimaNota.amplitud(), 0.0001);
+
+            control.procesarEvento(new EventoControl(
+                    "control:test", "control:pov",
+                    TipoComponenteControl.SOMBRERO, 0.0, true, false));
+            assertEquals(
+                    0.4, sintetizador.ultimaNotaPuntual.amplitud(), 0.0001);
+
+            control.procesarEvento(new EventoControl(
+                    "control:test", "control:z",
+                    TipoComponenteControl.GATILLO, 1.0, true, true));
+            assertEquals(0.3, control.amplitudActual(), 0.0001);
+
+            control.procesarEvento(new EventoControl(
+                    "control:test", "control:rz",
+                    TipoComponenteControl.GATILLO, -1.0, false, true));
+            assertEquals(0.2, control.amplitudActual(), 0.0001);
+            assertEquals(0.2, sintetizador.ultimaNota.amplitud(), 0.0001);
         } finally {
             control.restablecerAFabrica();
             configuraciones.setOpcion(
@@ -47,6 +91,7 @@ class ControlConfiguracionTest {
     private static final class SintetizadorFalso implements Sintetizador {
 
         private ParametrosNota ultimaNota;
+        private ParametrosNota ultimaNotaPuntual;
 
         @Override
         public IdSintetizador id() {
@@ -61,6 +106,11 @@ class ControlConfiguracionTest {
         @Override
         public void actualizar(String voiceId, ParametrosNota parametros) {
             ultimaNota = parametros;
+        }
+
+        @Override
+        public void ejecutarPuntual(ParametrosNota parametros) {
+            ultimaNotaPuntual = parametros;
         }
 
         @Override

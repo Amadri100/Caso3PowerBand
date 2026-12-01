@@ -74,6 +74,7 @@ public class Microfono extends Instrumento {
             if (iniciarNota(
                     Constantes.VOICE_ID_MICROFONO, parametros)) {
                 vozActiva = true;
+                programarFinalizacion();
             }
             return null;
         }
@@ -82,6 +83,7 @@ public class Microfono extends Instrumento {
             return iniciarNuevaVoz(parametros);
         }
         actualizarNota(Constantes.VOICE_ID_MICROFONO, parametros);
+        programarFinalizacion();
         return null;
     }
 
@@ -120,6 +122,10 @@ public class Microfono extends Instrumento {
         if (!vozActiva) {
             return;
         }
+        programarFinalizacion();
+    }
+
+    private void programarFinalizacion() {
         cancelarFinalizacionPendiente();
         finalizacionPendiente = temporizador.schedule(
                         () -> finalizarVozTrasEspera(),
@@ -135,17 +141,24 @@ public class Microfono extends Instrumento {
         if (!vozActiva) {
             return;
         }
-        if (finalizarNota(Constantes.VOICE_ID_MICROFONO)) {
+        try {
+            if (notaActivaEsValida()) {
+                finalizarNota(Constantes.VOICE_ID_MICROFONO);
+            }
+        } finally {
             vozActiva = false;
+            finalizacionPendiente = null;
         }
-        finalizacionPendiente = null;
     }
 
     public synchronized void establecerSilencio(boolean silenciado) {
         this.silenciado = silenciado;
         if (silenciado) {
             cancelarFinalizacionPendiente();
-            if (vozActiva && finalizarNota(Constantes.VOICE_ID_MICROFONO)) {
+            if (vozActiva) {
+                if (notaActivaEsValida()) {
+                    finalizarNota(Constantes.VOICE_ID_MICROFONO);
+                }
                 vozActiva = false;
             }
         }
@@ -168,6 +181,7 @@ public class Microfono extends Instrumento {
     private Comando iniciarNuevaVoz(ParametrosNota parametros) {
         if (iniciarNota(Constantes.VOICE_ID_MICROFONO, parametros)) {
             vozActiva = true;
+            programarFinalizacion();
         }
         return null;
     }
