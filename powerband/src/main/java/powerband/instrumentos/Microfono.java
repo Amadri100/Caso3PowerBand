@@ -16,6 +16,7 @@ public class Microfono extends Instrumento {
     private final ScheduledExecutorService temporizador;
     private volatile ScheduledFuture<?> finalizacionPendiente;
     private int debugTemp = 1;
+    private long generacionFinalizacion;
     private volatile boolean vozActiva;
     private volatile boolean silenciado;
 
@@ -128,8 +129,9 @@ public class Microfono extends Instrumento {
 
     private void programarFinalizacion() {
         cancelarFinalizacionPendiente();
+        long generacion = generacionFinalizacion;
         finalizacionPendiente = temporizador.schedule(
-                        () -> finalizarVozTrasEspera(),
+                        () -> finalizarVozTrasEspera(generacion),
                         Constantes.TIEMPO_ESPERA_MICROFONO_MS,
                         TimeUnit.MILLISECONDS);
     }
@@ -139,7 +141,18 @@ public class Microfono extends Instrumento {
     }
 
     public synchronized void finalizarVozTrasEspera() {
+        cancelarFinalizacionPendiente();
+        finalizarVozActiva();
+    }
 
+    private synchronized void finalizarVozTrasEspera(long generacion) {
+        if (generacion != generacionFinalizacion) {
+            return;
+        }
+        finalizarVozActiva();
+    }
+
+    private void finalizarVozActiva() {
         if (!vozActiva) {
             return;
         }
@@ -195,6 +208,7 @@ public class Microfono extends Instrumento {
     }
 
     private void cancelarFinalizacionPendiente() {
+        generacionFinalizacion++;
         ScheduledFuture<?> pendiente = finalizacionPendiente;
         if (pendiente != null) {
             pendiente.cancel(false);

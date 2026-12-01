@@ -29,12 +29,16 @@ import powerband.util.DispositivoEntrada;
 
 public class EntradaMicrofono extends Entrada {
 
+    private static final System.Logger DIAGNOSTICO =
+            System.getLogger(EntradaMicrofono.class.getName());
+
     private volatile AudioDispatcher dispatcher;
     private volatile TargetDataLine linea;
     private volatile String dispositivoSeleccionado;
     private volatile boolean silenciado;
     private final Microfono microfono;
     private final BiConsumer<Double, Double> receptor;
+    private long contadorDiagnostico;
 
     public EntradaMicrofono() {
         this((Microfono) null, null, null);
@@ -66,6 +70,13 @@ public class EntradaMicrofono extends Entrada {
 
     public void procesarFrecuencia(double frecuenciaHz,
                                    double amplitud) {
+        procesarFrecuencia(frecuenciaHz, amplitud,
+                amplitudMinimaConfigurada());
+    }
+
+    private void procesarFrecuencia(double frecuenciaHz,
+                                    double amplitud,
+                                    double amplitudMinima) {
         if (silenciado) {
             return;
         }
@@ -77,7 +88,7 @@ public class EntradaMicrofono extends Entrada {
                     Constantes.AMPLITUD_MINIMA,
                     Constantes.AMPLITUD_MAXIMA);
         }
-        if (amplitud < amplitudMinimaConfigurada()) {
+        if (amplitud < amplitudMinima) {
             if (microfono != null) {
                 microfono.procesarSilencio();
             }
@@ -90,6 +101,33 @@ public class EntradaMicrofono extends Entrada {
             microfono.convertirFrecuencia(
                     frecuenciaHz, amplitudNormalizada);
         }
+    }
+
+    void procesarResultadoDeteccion(double frecuenciaHz,
+                                    boolean afinada,
+                                    double amplitudRms) {
+        double umbral = amplitudMinimaConfigurada();
+        boolean rmsBajo = amplitudRms < umbral;
+        boolean sinTono = frecuenciaHz <= 0.0 || !afinada;
+        String decision = silenciado ? "silenciado"
+                : rmsBajo ? "rms_bajo"
+                : sinTono ? "sin_tono" : "aceptado";
+        if (Boolean.getBoolean(
+                Constantes.PROPIEDAD_DIAGNOSTICO_ENTRADA_MICROFONO)) {
+            long muestra = ++contadorDiagnostico;
+            DIAGNOSTICO.log(System.Logger.Level.INFO,
+                    "MICROFONO_ENTRADA muestra={0} frecuenciaHz={1} afinada={2} "
+                            + "rms={3} umbral={4} decision={5}",
+                    muestra, frecuenciaHz, afinada, amplitudRms, umbral,
+                    decision);
+        }
+        if (rmsBajo || sinTono) {
+            if (microfono != null) {
+                microfono.procesarSilencio();
+            }
+            return;
+        }
+        procesarFrecuencia(frecuenciaHz, amplitudRms, umbral);
     }
 
     public static double normalizarAmplitud(double amplitud) {
@@ -276,17 +314,10 @@ public class EntradaMicrofono extends Entrada {
                 Constantes.FRECUENCIA_MUESTREO_AUDIO,
                 Constantes.TAMANO_BUFFER_AUDIO,
                 (resultado, evento) -> {
-                    float frecuencia = resultado.getPitch();
-                    double rms = evento.getRMS();
-                    if (frecuencia <= 0.0f
-                            || !resultado.isPitched()
-                            || rms < amplitudMinimaConfigurada()) {
-                        if (microfono != null) {
-                            microfono.procesarSilencio();
-                        }
-                        return;
-                    }
-                    procesarFrecuencia(frecuencia, rms);
+                    procesarResultadoDeteccion(
+                            resultado.getPitch(),
+                            resultado.isPitched(),
+                            evento.getRMS());
                 }));
         actual.run();
     }

@@ -223,6 +223,37 @@ class EntradaTest {
     }
 
     @Test
+    void inspeccionaLaDeteccionEnLaEntradaSinUsarElInstrumento() {
+        Configuraciones configuraciones = Configuraciones.getInstance();
+        Object umbralAnterior = configuraciones.getOpcion(
+                Constantes.OPCION_UMBRAL_MICROFONO);
+        AtomicInteger eventosAceptados = new AtomicInteger();
+        AtomicReference<Double> frecuenciaAceptada = new AtomicReference<>();
+        EntradaMicrofono entrada = new EntradaMicrofono(
+                null,
+                (frecuencia, amplitud) -> {
+                    frecuenciaAceptada.set(frecuencia);
+                    eventosAceptados.incrementAndGet();
+                },
+                null);
+        try {
+            configuraciones.setOpcion(
+                    Constantes.OPCION_UMBRAL_MICROFONO, 0.2);
+
+            entrada.procesarResultadoDeteccion(440.0, true, 0.3);
+            entrada.procesarResultadoDeteccion(440.0, false, 0.3);
+            entrada.procesarResultadoDeteccion(440.0, true, 0.19);
+
+            assertEquals(1, eventosAceptados.get());
+            assertEquals(440.0, frecuenciaAceptada.get(), 0.0001);
+        } finally {
+            entrada.close();
+            configuraciones.setOpcion(
+                    Constantes.OPCION_UMBRAL_MICROFONO, umbralAnterior);
+        }
+    }
+
+    @Test
     void microfonoSilenciadoNoPublicaNuevasNotas() {
         AtomicInteger eventos = new AtomicInteger();
         EntradaMicrofono entrada = new EntradaMicrofono(

@@ -3,6 +3,8 @@ package powerband.instrumentos;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
@@ -97,6 +99,50 @@ class MicrofonoTest {
         } finally {
             silencios.shutdownNow();
             microfono.restablecerAFabrica();
+        }
+    }
+
+    @Test
+    void ignoraUnaFinalizacionAtrasadaSiLlegaUnaFrecuenciaNueva()
+            throws Exception {
+        SintetizadorFalso sintetizador = new SintetizadorFalso();
+        TemporizadorPrueba temporizador = new TemporizadorPrueba();
+        Microfono microfono = new Microfono(
+                sintetizador, new BusComandos(), temporizador);
+        try {
+            synchronized (microfono) {
+                microfono.convertirFrecuencia(440.0, 0.8);
+                assertTrue(temporizador.tareaIniciada.await(
+                        1, TimeUnit.SECONDS));
+
+                microfono.convertirFrecuencia(880.0, 0.8);
+            }
+
+            assertTrue(microfono.vozActiva());
+            assertEquals(1, sintetizador.inicios);
+            assertEquals(0, sintetizador.finalizaciones);
+        } finally {
+            temporizador.shutdownNow();
+            microfono.restablecerAFabrica();
+        }
+    }
+
+    private static final class TemporizadorPrueba
+            extends ScheduledThreadPoolExecutor {
+
+        private final CountDownLatch tareaIniciada = new CountDownLatch(1);
+
+        private TemporizadorPrueba() {
+            super(1);
+        }
+
+        @Override
+        public ScheduledFuture<?> schedule(
+                Runnable tarea, long demora, TimeUnit unidad) {
+            return super.schedule(() -> {
+                tareaIniciada.countDown();
+                tarea.run();
+            }, demora, unidad);
         }
     }
 
