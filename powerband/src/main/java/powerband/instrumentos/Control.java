@@ -427,15 +427,6 @@ public class Control extends Instrumento {
         super.restablecerAFabrica();
     }
 
-    private static void validarValorNormalizado(
-            String nombre, double valor) {
-        if (valor < Constantes.VALOR_MUSICAL_MINIMO
-                || valor > Constantes.VALOR_MUSICAL_MAXIMO) {
-            throw new IllegalArgumentException(
-                    "El " + nombre + " del control debe estar entre 0 y 1");
-        }
-    }
-
     private static double amplitudConfigurada() {
         return ((Number) Configuraciones.getInstance().getOpcion(
                 Constantes.OPCION_AMPLITUD_GENERAL)).doubleValue();

@@ -1,6 +1,5 @@
 package powerband.ui;
 
-import java.awt.Component;
 import java.lang.reflect.Proxy;
 import java.util.List;
 import java.util.Map;

@@ -16,7 +16,6 @@ public class Microfono extends Instrumento {
 
     private final ScheduledExecutorService temporizador;
     private volatile ScheduledFuture<?> finalizacionPendiente;
-    private int debugTemp = 1;
     private long generacionFinalizacion;
     private volatile boolean vozActiva;
     private volatile boolean silenciado;

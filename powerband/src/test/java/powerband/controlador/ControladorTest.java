@@ -13,7 +13,7 @@ import org.junit.jupiter.api.io.TempDir;
 import powerband.grabaciones.ArchivosGrabacion;
 import powerband.comandos.BusComandos;
 import powerband.comandos.FabricaComandosGrabados;
-import powerband.comandos.TipoAccion;
+
 import powerband.grabaciones.CargadorGrabaciones;
 import powerband.grabaciones.FinalizadorGrabacion;
 import powerband.grabaciones.Grabador;

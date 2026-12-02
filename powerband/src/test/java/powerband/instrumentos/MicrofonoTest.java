@@ -13,7 +13,7 @@ import powerband.comandos.BusComandos;
 import powerband.sintetizadores.IdSintetizador;
 import powerband.sintetizadores.ParametrosNota;
 import powerband.sintetizadores.Sintetizador;
-import powerband.util.Constantes;
+
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

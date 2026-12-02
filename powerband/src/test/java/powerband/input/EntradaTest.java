@@ -156,6 +156,7 @@ class EntradaTest {
         String errores = salida.toString(StandardCharsets.UTF_8);
         assertTrue(errores.contains("No se pudo escribir el log"));
         assertTrue(errores.contains("Desconexion de entrada prueba: simulada"));
+        entrada.close();
     }
 
     @Test
@@ -176,6 +177,7 @@ class EntradaTest {
         }
         assertEquals(1, avisos.get());
         assertTrue(salida.toString(StandardCharsets.UTF_8).contains("No se pudo escribir el log"));
+        entrada.close();
     }
 
     @Test
@@ -339,6 +341,7 @@ class EntradaTest {
 
         assertNull(entrada.dispositivoSeleccionado());
         assertFalse(entrada.estaActiva());
+        entrada.close();
     }
 
     @Test
@@ -361,6 +364,7 @@ class EntradaTest {
         assertFalse(entrada.estaActiva());
         assertNull(entrada.dispositivoSeleccionado());
         assertTrue(recursos.get() >= 1);
+        entrada.close();
     }
 
     private static class EntradaDePrueba extends Entrada {
