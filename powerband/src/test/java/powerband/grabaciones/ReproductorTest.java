@@ -26,6 +26,7 @@ import powerband.comandos.TipoAccion;
 import powerband.excepciones.ArchivoException;
 import powerband.logging.LoggerPowerBand;
 import powerband.sintetizadores.IdSintetizador;
+import powerband.sintetizadores.ParametrosNota;
 import powerband.util.Constantes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -194,7 +195,7 @@ class ReproductorTest {
             throws IOException {
         ArchivosGrabacion archivos = crearGrabacion(
                 new ComandoGrabado(0, IdSintetizador.PIANO,
-                        TipoAccion.INICIO, new double[] {60.0}),
+                        TipoAccion.INICIO, new double[] {60.0}, 1),
                 comando(0, 1));
         IllegalArgumentException falloEjecucion =
                 new IllegalArgumentException("fallo puntual");
@@ -248,11 +249,11 @@ class ReproductorTest {
             throws IOException, InterruptedException {
         ArchivosGrabacion archivos = crearGrabacion(
                 new ComandoGrabado(0, IdSintetizador.PIANO,
-                        TipoAccion.INICIO, new double[] {60.0, 0.75}),
+                        TipoAccion.INICIO, new double[] {60.0, 0.75}, 1),
                 new ComandoGrabado(0, IdSintetizador.PIANO,
-                        TipoAccion.INICIO, new double[] {62.0, 0.5}),
+                        TipoAccion.INICIO, new double[] {62.0, 0.5}, 2),
                 new ComandoGrabado(0, IdSintetizador.PIANO,
-                        TipoAccion.FINALIZACION, new double[] {60.0}),
+                        TipoAccion.FINALIZACION, new double[] {60.0}, 1),
                 comando(100, 99));
         SintetizadorFalso sintetizador =
                 new SintetizadorFalso(IdSintetizador.PIANO);
@@ -294,6 +295,61 @@ class ReproductorTest {
                 sintetizador.parametrosEjecutados);
         assertFalse(reproductor.detener());
         Files.delete(archivos.archivoMusica());
+    }
+
+    @Test
+    void mantieneIdentidadYAislaVocesSimultaneas() throws IOException, InterruptedException {
+        ArchivosGrabacion archivos = crearGrabacion(
+                new ComandoGrabado(0, IdSintetizador.PIANO,
+                        TipoAccion.INICIO, new double[] {60, 0.5}, 1),
+                new ComandoGrabado(0, IdSintetizador.PIANO,
+                        TipoAccion.INICIO, new double[] {60, 0.4}, 2),
+                new ComandoGrabado(0, IdSintetizador.BAJO,
+                        TipoAccion.INICIO, new double[] {60, 0.3}, 1),
+                new ComandoGrabado(0, IdSintetizador.PIANO,
+                        TipoAccion.ACTUALIZACION, new double[] {64, 0.8}, 1),
+                new ComandoGrabado(0, IdSintetizador.PIANO,
+                        TipoAccion.FINALIZACION, new double[] {60}, 1));
+        SintetizadorFalso piano = new SintetizadorFalso(IdSintetizador.PIANO);
+        SintetizadorFalso bajo = new SintetizadorFalso(IdSintetizador.BAJO);
+        piano.iniciar("en-vivo", new ParametrosNota(60, null, 0.6));
+        piano.identificadoresEjecutados.clear();
+        piano.accionesEjecutadas.clear();
+        FabricaComandosGrabados fabrica = new FabricaComandosGrabados(
+                id -> id == IdSintetizador.PIANO ? piano : bajo);
+        Reproductor reproductor = new Reproductor(
+                fabrica::reconstruir, () -> 0,
+                nanos -> { throw new AssertionError("No debe esperar"); });
+
+        reproductor.reproducir(abrir(archivos));
+
+        List<String> ids = piano.identificadoresEjecutados;
+        assertEquals(5, ids.size());
+        assertEquals(ids.get(0), ids.get(2));
+        assertEquals(ids.get(0), ids.get(3));
+        assertEquals(ids.get(1), ids.get(4));
+        assertFalse(ids.get(0).equals(ids.get(1)));
+        assertEquals(bajo.identificadoresEjecutados.get(0),
+                bajo.identificadoresEjecutados.get(1));
+        assertFalse(ids.get(0).equals(bajo.identificadoresEjecutados.get(0)));
+        assertEquals(List.of("en-vivo"), List.copyOf(piano.voces.keySet()));
+        assertTrue(bajo.voces.isEmpty());
+    }
+
+    @Test
+    void rechazaSostenidoAntiguoSinModificarArchivos() throws IOException {
+        ArchivosGrabacion archivos = crearGrabacion(
+                new ComandoGrabado(0, IdSintetizador.PIANO,
+                        TipoAccion.INICIO, new double[] {60}));
+        byte[] antes = Files.readAllBytes(archivos.archivoMusica());
+        SintetizadorFalso sintetizador = new SintetizadorFalso(IdSintetizador.PIANO);
+        Reproductor reproductor = reproductor(sintetizador, () -> 0,
+                nanos -> { throw new AssertionError("No debe esperar"); });
+        assertThrows(IllegalArgumentException.class,
+                () -> reproductor.reproducir(abrir(archivos)));
+        org.junit.jupiter.api.Assertions.assertArrayEquals(antes,
+                Files.readAllBytes(archivos.archivoMusica()));
+        assertTrue(sintetizador.voces.isEmpty());
     }
 
     private Reproductor reproductor(SintetizadorFalso sintetizador,

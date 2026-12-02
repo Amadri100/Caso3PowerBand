@@ -45,13 +45,17 @@ final class ControladorGrabaciones {
     }
 
     void iniciar() throws IOException {
-        grabador.iniciar();
-        busComandos.registrarObservador(grabador);
+        synchronized (busComandos) {
+            grabador.iniciarConVoces(busComandos.vocesActivas());
+            busComandos.registrarObservador(grabador);
+        }
     }
 
     void finalizar(String nombre) throws IOException {
-        busComandos.quitarObservador(grabador);
-        finalizador.finalizar(nombre);
+        synchronized (busComandos) {
+            busComandos.quitarObservador(grabador);
+            finalizador.finalizar(nombre);
+        }
     }
 
     protected List<String> listarSesiones() throws IOException {

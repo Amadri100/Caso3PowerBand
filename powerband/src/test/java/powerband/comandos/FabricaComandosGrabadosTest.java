@@ -25,7 +25,7 @@ class FabricaComandosGrabadosTest {
                 });
         ComandoGrabado grabado = new ComandoGrabado(
                 250, IdSintetizador.ORGANO, TipoAccion.ACTUALIZACION,
-                new double[] {60.0, 0.25});
+                new double[] {60.0, 0.25}, 1);
 
         Comando comando = fabrica.reconstruir(grabado);
 
@@ -52,7 +52,7 @@ class FabricaComandosGrabadosTest {
         assertEquals(TipoAccion.PUNTUAL, destino.ultimaAccion);
         assertArrayEquals(new double[] {48.0, 900.0, 1.0},
                 destino.ultimosParametros);
-        assertArrayEquals(new double[] {48.0, 900.0},
+        assertArrayEquals(new double[] {48.0, 900.0, 1.0},
                 comando.parametros());
     }
 

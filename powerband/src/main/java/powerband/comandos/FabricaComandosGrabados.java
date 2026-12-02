@@ -5,6 +5,7 @@ import java.util.function.Function;
 
 import powerband.archivos.ComandoGrabado;
 import powerband.sintetizadores.IdSintetizador;
+import powerband.sintetizadores.ParametrosNota;
 import powerband.sintetizadores.Sintetizador;
 
 public final class FabricaComandosGrabados {
@@ -27,18 +28,28 @@ public final class FabricaComandosGrabados {
                             + idSintetizador);
         }
 
+        if (grabado.tipoAccion() != TipoAccion.PUNTUAL
+                && !grabado.formatoConVoz()) {
+            throw new IllegalArgumentException(
+                    "La grabación sostenida no identifica la voz");
+        }
+        String voz = "grabado-" + grabado.identificadorVoz();
         return switch (grabado.tipoAccion()) {
             case PUNTUAL ->
-                    new ComandoPuntual(destino, grabado.parametros());
+                    new ComandoPuntual(destino,
+                            ParametrosNota.desdeParametrosPuntuales(grabado.parametros()));
             case INICIO ->
                     new ComandoInicio(destino,
-                            "grabado-inicio", grabado.parametros());
+                            voz,
+                            ParametrosNota.desdeParametrosSostenidos(grabado.parametros()));
             case ACTUALIZACION ->
                     new ComandoActualizacion(destino,
-                            "grabado-actualizacion", grabado.parametros());
+                            voz,
+                            ParametrosNota.desdeParametrosSostenidos(grabado.parametros()));
             case FINALIZACION ->
                     new ComandoFinalizacion(destino,
-                            "grabado-finalizacion", grabado.parametros());
+                            voz,
+                            ParametrosNota.desdeParametrosSostenidos(grabado.parametros()));
         };
     }
 }

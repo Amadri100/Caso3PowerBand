@@ -113,6 +113,9 @@ public final class Constantes {
     public static final int TAMANO_TIPO_ACCION = 1;
     public static final int TAMANO_CANTIDAD_PARAMETROS = 1;
     public static final int MAXIMO_PARAMETROS_COMANDO = 8;
+    public static final int MARCA_COMANDO_CON_VOZ = 128;
+    public static final int MAXIMO_PARAMETROS_COMANDO_CON_VOZ =
+            MAXIMO_PARAMETROS_COMANDO - 1;
     public static final int TAMANO_PARAMETRO_COMANDO = Double.BYTES;
     public static final int CAPACIDAD_BUFFER_REPRODUCCION = 32;
 

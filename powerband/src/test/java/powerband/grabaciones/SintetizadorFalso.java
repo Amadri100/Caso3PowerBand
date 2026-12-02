@@ -1,7 +1,9 @@
 package powerband.grabaciones;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import powerband.comandos.TipoAccion;
 import powerband.sintetizadores.IdSintetizador;
@@ -14,6 +16,8 @@ final class SintetizadorFalso implements Sintetizador {
     final List<Double> parametrosEjecutados = new ArrayList<>();
     final List<TipoAccion> accionesEjecutadas = new ArrayList<>();
     final List<double[]> parametrosPorEjecucion = new ArrayList<>();
+    final List<String> identificadoresEjecutados = new ArrayList<>();
+    final Map<String, ParametrosNota> voces = new HashMap<>();
     RuntimeException falloEjecucion;
     RuntimeException falloPuntual;
     RuntimeException falloFinalizacion;
@@ -49,6 +53,8 @@ final class SintetizadorFalso implements Sintetizador {
     @Override
     public void iniciar(
             String voiceId, ParametrosNota parametros) {
+        voces.put(voiceId, parametros);
+        identificadoresEjecutados.add(voiceId);
         accionesEjecutadas.add(TipoAccion.INICIO);
         parametrosPorEjecucion.add(parametros.parametrosSostenidos());
         parametrosEjecutados.add((double) parametros.notaMidi());
@@ -56,6 +62,11 @@ final class SintetizadorFalso implements Sintetizador {
 
     @Override
     public void actualizar(String voiceId, ParametrosNota parametros) {
+        if (!voces.containsKey(voiceId)) {
+            throw new IllegalStateException("Voz inexistente: " + voiceId);
+        }
+        voces.put(voiceId, parametros);
+        identificadoresEjecutados.add(voiceId);
         accionesEjecutadas.add(TipoAccion.ACTUALIZACION);
         parametrosPorEjecucion.add(parametros.parametrosSostenidos());
         parametrosEjecutados.add((double) parametros.notaMidi());
@@ -66,11 +77,21 @@ final class SintetizadorFalso implements Sintetizador {
         if (falloFinalizacion != null) {
             throw falloFinalizacion;
         }
+        if (voces.remove(voiceId) == null) {
+            throw new IllegalStateException("Voz inexistente: " + voiceId);
+        }
+        identificadoresEjecutados.add(voiceId);
         accionesEjecutadas.add(TipoAccion.FINALIZACION);
         parametrosPorEjecucion.add(new double[0]);
     }
 
     @Override
     public void liberarTodasLasNotas() {
+        voces.clear();
+    }
+
+    @Override
+    public boolean tieneVoz(String voiceId) {
+        return voces.containsKey(voiceId);
     }
 }

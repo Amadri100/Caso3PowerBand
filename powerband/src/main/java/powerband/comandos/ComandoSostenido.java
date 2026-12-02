@@ -14,28 +14,7 @@ public abstract class ComandoSostenido implements Comando {
     private final Sintetizador destino;
     private final String identificadorAccion;
     private final TipoAccion tipoAccion;
-    private final double[] parametros;
     private final ParametrosNota parametrosNota;
-
-    protected ComandoSostenido(
-            Sintetizador destino,
-            TipoAccion tipoAccion,
-            String identificadorAccion,
-            double... parametros) {
-        this.destino = Objects.requireNonNull(destino, "destino");
-        this.tipoAccion = Objects.requireNonNull(tipoAccion, "tipoAccion");
-        this.identificadorAccion =
-                Objects.requireNonNull(identificadorAccion, "identificadorAccion");
-        if (identificadorAccion.isBlank()) {
-            throw new IllegalArgumentException(
-                    "El identificador de accion no puede estar vacio");
-        }
-        this.parametros = parametros == null
-                ? new double[0]
-                : parametros.clone();
-        this.parametrosNota =
-                ParametrosNota.desdeParametrosSostenidos(this.parametros);
-    }
 
     protected ComandoSostenido(
             Sintetizador destino,
@@ -52,7 +31,6 @@ public abstract class ComandoSostenido implements Comando {
         }
         this.parametrosNota = Objects.requireNonNull(
                 parametrosNota, "parametrosNota");
-        this.parametros = parametrosNota.parametrosSostenidos();
     }
 
     @Override
@@ -83,7 +61,7 @@ public abstract class ComandoSostenido implements Comando {
 
     @Override
     public final double[] parametros() {
-        return parametros.clone();
+        return parametrosNota.parametrosSostenidos();
     }
 
     @Override
@@ -108,6 +86,6 @@ public abstract class ComandoSostenido implements Comando {
         return nombreTipo() + "{destino=" + destino.id()
                 + ", tipoAccion=" + tipoAccion
                 + ", identificadorAccion=" + identificadorAccion
-                + ", parametros=" + Arrays.toString(parametros) + "}";
+                + ", parametros=" + Arrays.toString(parametros()) + "}";
     }
 }

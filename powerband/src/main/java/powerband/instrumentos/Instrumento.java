@@ -125,7 +125,7 @@ public abstract class Instrumento {
         }
         if (anterior != null) {
             try {
-                anterior.liberarTodasLasNotas();
+                busComandos.liberarVoces(anterior);
             } catch (RuntimeException fallo) {
                 falloPrincipal = fallo;
             }
@@ -227,7 +227,7 @@ public abstract class Instrumento {
             return false;
         }
         try {
-            sintetizador().liberarTodasLasNotas();
+            busComandos.liberarVoces(sintetizador());
             vocesActivas.clear();
             return true;
         } catch (RuntimeException fallo) {
@@ -274,8 +274,10 @@ public abstract class Instrumento {
     public void enviarComando(Comando comando) {
         Objects.requireNonNull(comando, "comando");
         try {
-            comando.ejecutar();
-            busComandos.publicar(comando, System.nanoTime());
+            synchronized (busComandos) {
+                comando.ejecutar();
+                busComandos.publicar(comando, System.nanoTime());
+            }
         } catch (RuntimeException fallo) {
             registrarError("No se pudo ejecutar o publicar el comando "
                     + comando.getClass().getSimpleName(), fallo);

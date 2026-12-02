@@ -66,6 +66,43 @@ class ComandoGrabadoTest {
     }
 
     @Test
+    void conservaIdentidadDeVozEnElFormatoVersionado() {
+        ComandoGrabado original = new ComandoGrabado(
+                42, IdSintetizador.BAJO, TipoAccion.ACTUALIZACION,
+                new double[] {64.0, 0.4}, 9876543210L);
+        byte[] datos = original.serializar();
+        ComandoGrabado leido = ComandoGrabado.desdeBytes(datos);
+
+        assertEquals(Constantes.TAMANO_COMANDO_GRABADO, datos.length);
+        assertTrue(leido.formatoConVoz());
+        assertEquals(9876543210L, leido.identificadorVoz());
+        assertArrayEquals(original.parametros(), leido.parametros());
+        assertEquals(TipoAccion.ACTUALIZACION, leido.tipoAccion());
+
+        assertThrows(IllegalArgumentException.class, () -> new ComandoGrabado(
+                0, IdSintetizador.BAJO, TipoAccion.INICIO,
+                new double[] {60.0}, 0));
+        assertThrows(IllegalArgumentException.class, () -> new ComandoGrabado(
+                0, IdSintetizador.BAJO, TipoAccion.PUNTUAL,
+                new double[] {60.0}, 1));
+
+        byte[] identidadInvalida = original.serializar();
+        ByteBuffer.wrap(identidadInvalida).order(ByteOrder.BIG_ENDIAN)
+                .putLong(67, 0);
+        assertThrows(IllegalArgumentException.class,
+                () -> ComandoGrabado.desdeBytes(identidadInvalida));
+
+        byte[] demasiadosParametros = original.serializar();
+        demasiadosParametros[10] = 8;
+        LoggerPowerBand.cambiarPath(carpetaTemporal);
+        assertThrows(IllegalArgumentException.class,
+                () -> ComandoGrabado.desdeBytes(demasiadosParametros));
+        assertThrows(IllegalArgumentException.class, () -> new ComandoGrabado(
+                0, IdSintetizador.BAJO, TipoAccion.INICIO,
+                new double[8], 1));
+    }
+
+    @Test
     void rechazaTiempoCantidadYLongitudesInvalidas() throws Exception {
         assertThrows(IllegalArgumentException.class,
                 () -> new ComandoGrabado(

@@ -465,7 +465,7 @@ final class ControladorDispositivos {
                 Sintetizador anterior = instrumento.sintetizador();
                 if (anterior != null && anterior != sintetizador) {
                     try {
-                        anterior.liberarTodasLasNotas();
+                        instrumento.busComandos().liberarVoces(anterior);
                     } catch (RuntimeException fallo) {
                         return asignacionInvalida(
                                 "No se pudieron liberar las notas del sintetizador");

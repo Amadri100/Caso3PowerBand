@@ -3,13 +3,19 @@ package powerband.grabaciones;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.LongSupplier;
 
 import powerband.archivos.ArchivoRegistros;
 import powerband.archivos.ComandoGrabado;
 import powerband.comandos.Comando;
+import powerband.comandos.ComandoInicio;
+import powerband.comandos.ComandoSostenido;
 import powerband.comandos.ObservadorComandos;
+import powerband.comandos.TipoAccion;
 import powerband.excepciones.ArchivoException;
 import powerband.excepciones.ArgumentoInvalidoException;
 import powerband.excepciones.EstadoInvalidoException;
@@ -17,6 +23,7 @@ import powerband.logging.LoggerPowerBand;
 import powerband.logging.Log;
 import powerband.logging.OrigenLog;
 import powerband.util.Constantes;
+import powerband.sintetizadores.IdSintetizador;
 
 public final class Grabador implements ObservadorComandos {
 
@@ -31,6 +38,15 @@ public final class Grabador implements ObservadorComandos {
     private Path archivoSesionTemporal;
     private ArchivoRegistros<ComandoGrabado> archivoTemporal;
     private Exception falloGrabacion;
+    private final Map<ClaveVoz, VozGrabada> voces = new LinkedHashMap<>();
+    private long siguienteVoz;
+    private long ultimoMomentoMillis;
+
+    private record ClaveVoz(IdSintetizador sintetizador, String identificador) {
+    }
+
+    private record VozGrabada(long identificador, double[] parametros) {
+    }
 
     public Grabador(Path directorioGrabaciones) {
         this(directorioGrabaciones, System::nanoTime);
@@ -70,6 +86,9 @@ public final class Grabador implements ObservadorComandos {
                 archivoTemporal = archivo;
                 archivoSesionTemporal = temporal;
                 falloGrabacion = null;
+                voces.clear();
+                siguienteVoz = 1;
+                ultimoMomentoMillis = 0;
                 grabando = true;
             } catch (IOException excepcion) {
                 if (temporal != null) {
@@ -94,12 +113,63 @@ public final class Grabador implements ObservadorComandos {
         }
     }
 
+    public void iniciarConVoces(List<ComandoSostenido> activas) throws IOException {
+        Objects.requireNonNull(activas, "activas");
+        iniciar();
+        synchronized (bloqueo) {
+            try {
+                for (ComandoSostenido voz : activas) {
+                    ComandoInicio inicio = new ComandoInicio(
+                            voz.destino(), voz.identificador(), voz.parametrosNota());
+                    if (!comandoEnviado(inicio, tiempoBaseNanos)) {
+                        throw new IllegalStateException(
+                                "No se pudo capturar una voz activa al iniciar",
+                                falloGrabacion);
+                    }
+                }
+            } catch (RuntimeException fallo) {
+                try {
+                    detener();
+                } catch (IOException | RuntimeException cierre) {
+                    if (cierre != fallo && cierre != fallo.getCause()) {
+                        fallo.addSuppressed(cierre);
+                    }
+                }
+                eliminarTemporal(archivoSesionTemporal, fallo);
+                archivoSesionTemporal = null;
+                throw fallo;
+            }
+        }
+    }
+
     public void detener() throws IOException {
         synchronized (bloqueo) {
             if (!grabando) {
                 throw EstadoInvalidoException.grabacionInactiva();
             }
 
+            if (falloGrabacion == null) {
+                long transcurrido = relojMonotonico.getAsLong() - tiempoBaseNanos;
+                if (transcurrido < 0) {
+                    registrarFalloGrabacion(new IllegalStateException(
+                            "El reloj retrocedió durante la grabación"));
+                } else {
+                    long momento = Math.max(ultimoMomentoMillis,
+                            transcurrido / NANOS_POR_MILISEGUNDO);
+                    for (Map.Entry<ClaveVoz, VozGrabada> entrada : voces.entrySet()) {
+                        try {
+                            escribir(new ComandoGrabado(momento,
+                                    entrada.getKey().sintetizador(),
+                                    TipoAccion.FINALIZACION,
+                                    entrada.getValue().parametros(),
+                                    entrada.getValue().identificador()));
+                        } catch (IOException | RuntimeException excepcion) {
+                            registrarFalloGrabacion(excepcion);
+                            break;
+                        }
+                    }
+                }
+            }
             grabando = false;
             IOException falloCierre = null;
             try {
@@ -163,9 +233,13 @@ public final class Grabador implements ObservadorComandos {
             if (!grabando) {
                 return false;
             }
+            if (falloGrabacion != null) {
+                return false;
+            }
             if (comando == null) {
                 ArgumentoInvalidoException fallo =
                         ArgumentoInvalidoException.comandoNulo();
+                registrarFalloGrabacion(fallo);
                 LoggerPowerBand.getInstance().registrar(Log.errorArchivo(
                         fallo.getMessage(),
                         archivoSesionTemporal.toString(), OrigenLog.GRABACIONES, fallo));
@@ -176,6 +250,7 @@ public final class Grabador implements ObservadorComandos {
             if (diferenciaNanos < 0) {
                 ArgumentoInvalidoException fallo =
                         ArgumentoInvalidoException.momentoAnterior();
+                registrarFalloGrabacion(fallo);
                 LoggerPowerBand.getInstance().registrar(Log.errorArchivo(
                         fallo.getMessage(),
                         archivoSesionTemporal.toString(), OrigenLog.GRABACIONES, fallo));
@@ -183,14 +258,42 @@ public final class Grabador implements ObservadorComandos {
             }
 
             try {
-                long posicion = cantidadRegistrosSinValidar()
-                        * Constantes.TAMANO_COMANDO_GRABADO;
+                long identificadorVoz = 0;
+                ClaveVoz clave = null;
+                if (comando.tipoAccion() != TipoAccion.PUNTUAL) {
+                    if (!(comando instanceof ComandoSostenido sostenido)) {
+                        throw new IllegalArgumentException(
+                                "El comando sostenido no identifica su voz");
+                    }
+                    clave = new ClaveVoz(comando.destino().id(),
+                            sostenido.identificador());
+                    VozGrabada anterior = voces.get(clave);
+                    if (comando.tipoAccion() == TipoAccion.INICIO) {
+                        identificadorVoz = anterior == null
+                                ? siguienteVoz++ : anterior.identificador();
+                    } else if (anterior != null) {
+                        identificadorVoz = anterior.identificador();
+                    } else {
+                        throw new IllegalStateException(
+                                "No existe la voz grabada para " + comando.tipoAccion());
+                    }
+                }
+                long momentoMillis = diferenciaNanos / NANOS_POR_MILISEGUNDO;
                 ComandoGrabado registro = new ComandoGrabado(
-                        diferenciaNanos / NANOS_POR_MILISEGUNDO,
+                        momentoMillis,
                         comando.destino().id(),
                         comando.tipoAccion(),
-                        comando.parametros());
-                archivoTemporal.escribir(posicion, registro);
+                        comando.parametros(), identificadorVoz);
+                escribir(registro);
+                ultimoMomentoMillis = Math.max(ultimoMomentoMillis, momentoMillis);
+                if (clave != null) {
+                    if (comando.tipoAccion() == TipoAccion.FINALIZACION) {
+                        voces.remove(clave);
+                    } else {
+                        voces.put(clave, new VozGrabada(
+                                identificadorVoz, comando.parametros()));
+                    }
+                }
                 return true;
             } catch (IOException excepcion) {
                 ArchivoException fallo = ArchivoException.errorES(
@@ -215,6 +318,12 @@ public final class Grabador implements ObservadorComandos {
         if (falloGrabacion == null) {
             falloGrabacion = fallo;
         }
+    }
+
+    private void escribir(ComandoGrabado registro) throws IOException {
+        long posicion = cantidadRegistrosSinValidar()
+                * Constantes.TAMANO_COMANDO_GRABADO;
+        archivoTemporal.escribir(posicion, registro);
     }
 
     private long cantidadRegistrosSinValidar() throws IOException {

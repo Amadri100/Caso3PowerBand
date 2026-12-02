@@ -2,7 +2,6 @@ package powerband.comandos;
 
 import powerband.sintetizadores.ParametrosNota;
 import powerband.sintetizadores.Sintetizador;
-import powerband.util.ConstantesNotas;
 
 public final class ComandoReconstruido implements Comando {
 
@@ -10,28 +9,21 @@ public final class ComandoReconstruido implements Comando {
 
     public ComandoReconstruido(Sintetizador destino,
                                TipoAccion tipoAccion,
-                               double[] parametros) {
+                               ParametrosNota parametros) {
         if (destino == null) {
             throw new IllegalArgumentException("El destino no puede ser nulo");
         }
         if (tipoAccion == null) {
             throw new IllegalArgumentException("La accion no puede ser nula");
         }
-        double[] datos = parametros == null
-                ? new double[0]
-                : parametros.clone();
-
         comando = switch (tipoAccion) {
-            case PUNTUAL -> new ComandoPuntual(destino,
-                    ParametrosNota.desdeParametrosPuntuales(datos));
+            case PUNTUAL -> new ComandoPuntual(destino, parametros);
             case INICIO -> new ComandoInicio(destino, "reconstruido",
-                    ParametrosNota.desdeParametrosSostenidos(datos));
+                    parametros);
             case ACTUALIZACION -> new ComandoActualizacion(
-                    destino, "reconstruido",
-                    ParametrosNota.desdeParametrosSostenidos(datos));
+                    destino, "reconstruido", parametros);
             case FINALIZACION -> new ComandoFinalizacion(
-                    destino, "reconstruido",
-                    new ParametrosNota(ConstantesNotas.DO4));
+                    destino, "reconstruido", parametros);
         };
     }
 

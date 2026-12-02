@@ -3,17 +3,22 @@ package powerband.grabaciones;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Deque;
-import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
 
 import powerband.archivos.ComandoGrabado;
 import powerband.comandos.Comando;
+import powerband.comandos.ComandoActualizacion;
+import powerband.comandos.ComandoInicio;
+import powerband.comandos.ComandoSostenido;
 import powerband.comandos.TipoAccion;
+import powerband.sintetizadores.IdSintetizador;
 import powerband.util.Constantes;
 
 public final class Reproductor {
@@ -71,7 +76,8 @@ public final class Reproductor {
         //Crea una cola 
         Deque<ComandoGrabado> buffer = new ArrayDeque<>(
                 Constantes.CAPACIDAD_BUFFER_REPRODUCCION);
-        List<Comando> notasActivas = new ArrayList<>();
+        Map<ClaveVoz, ComandoSostenido> notasActivas = new LinkedHashMap<>();
+        String prefijo = "reproduccion:" + UUID.randomUUID() + ":";
         boolean finLectura = false;
         Throwable falloPrincipal = null;
 
@@ -108,7 +114,11 @@ public final class Reproductor {
                     if (detencionSolicitada) {
                         break;
                     }
-                    //Reconstruye el comando
+                    if (!grabado.formatoConVoz()
+                            && grabado.tipoAccion() != TipoAccion.PUNTUAL) {
+                        throw new IllegalArgumentException(
+                                "La grabación antigua no identifica sus voces sostenidas");
+                    }
                     Comando comando = Objects.requireNonNull(
                             reconstruir.apply(grabado),
                             "La reconstrucción devolvió null");
@@ -116,9 +126,32 @@ public final class Reproductor {
                     if (detencionSolicitada) {
                         break;
                     }
-                    //Ejecuta el comando en el sinteitzador
+                    ClaveVoz clave = null;
+                    if (comando.tipoAccion() != TipoAccion.PUNTUAL) {
+                        if (!(comando instanceof ComandoSostenido sostenido)) {
+                            throw new IllegalArgumentException(
+                                    "El comando reconstruido no identifica su voz");
+                        }
+                        clave = new ClaveVoz(grabado.idSintetizador(),
+                                grabado.identificadorVoz());
+                        String id = prefijo + clave.sintetizador() + ":" + clave.voz();
+                        comando = aislarVoz(sostenido, id);
+                        if (comando.tipoAccion() == TipoAccion.INICIO) {
+                            if (!notasActivas.containsKey(clave)
+                                    && comando.destino().tieneVoz(id)) {
+                                throw new IllegalStateException(
+                                        "La voz de reproducción ya existe");
+                            }
+                            notasActivas.put(clave, (ComandoSostenido) comando);
+                        } else if (!notasActivas.containsKey(clave)) {
+                            throw new IllegalArgumentException(
+                                    "La voz de reproducción no fue iniciada");
+                        }
+                    }
                     comando.ejecutar();
-                    actualizarNotasActivas(comando, notasActivas);
+                    if (comando.tipoAccion() == TipoAccion.FINALIZACION) {
+                        notasActivas.remove(clave);
+                    }
                 }
             }
         } catch (IOException | InterruptedException | RuntimeException
@@ -213,40 +246,31 @@ public final class Reproductor {
                     "Un comando de inicio requiere identificar la nota");
         }
     }
-    //Actualiza la lista de notas activas
-    private static void actualizarNotasActivas(Comando comando,
-            List<Comando> notasActivas) {
-        double[] parametros = comando.parametros();
-        //Si se esta iniciando se agrega el comando
-        if (comando.tipoAccion() == TipoAccion.INICIO) {
-            notasActivas.add(comando);
-        } else if (comando.tipoAccion() == TipoAccion.FINALIZACION
-                && parametros.length > 0) {
-            long notaFinalizada = Double.doubleToLongBits(parametros[0]);
-            for (int indice = notasActivas.size() - 1;
-                    indice >= 0; indice--) {
-                Comando inicio = notasActivas.get(indice);
-                double[] parametrosInicio = inicio.parametros();
-                //Si la nota finalizo se elimina
-                if (inicio.destino().id() == comando.destino().id()
-                        && Double.doubleToLongBits(parametrosInicio[0])
-                                == notaFinalizada) {
-                    notasActivas.remove(indice);
-                    break;
-                }
-            }
-        }
+    private record ClaveVoz(IdSintetizador sintetizador, long voz) {
+    }
+
+    private static ComandoSostenido aislarVoz(
+            ComandoSostenido comando, String id) {
+        return switch (comando.tipoAccion()) {
+            case INICIO -> new ComandoInicio(
+                    comando.destino(), id, comando.parametrosNota());
+            case ACTUALIZACION -> new ComandoActualizacion(
+                    comando.destino(), id, comando.parametrosNota());
+            case FINALIZACION -> new powerband.comandos.ComandoFinalizacion(
+                    comando.destino(), id, comando.parametrosNota());
+            default -> throw new IllegalArgumentException(
+                    "La acción no es sostenida");
+        };
     }
 
     private static RuntimeException finalizarNotasActivas(
-            List<Comando> notasActivas) {
+            Map<ClaveVoz, ComandoSostenido> notasActivas) {
         RuntimeException falloPrincipal = null;
-        for (int indice = notasActivas.size() - 1;
-                indice >= 0; indice--) {
-            Comando inicio = notasActivas.get(indice);
+        for (ComandoSostenido inicio : notasActivas.values()) {
             try {
-                Comando finalizacion = new ComandoFinalizacion(
-                        inicio.destino(), inicio.parametros()[0]);
+                Comando finalizacion = new powerband.comandos.ComandoFinalizacion(
+                        inicio.destino(), inicio.identificador(),
+                        inicio.parametrosNota());
                 finalizacion.ejecutar();
             } catch (RuntimeException fallo) {
                 if (falloPrincipal == null) {

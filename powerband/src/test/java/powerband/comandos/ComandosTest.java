@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import powerband.archivos.ComandoGrabado;
 import powerband.logging.LoggerPowerBand;
 import powerband.sintetizadores.IdSintetizador;
 import powerband.sintetizadores.Sintetizador;
@@ -30,10 +31,8 @@ class ComandosTest {
     @Test
     void comandoPuntualDelegaLosDatosSinExponerElArregloInterno() {
         SintetizadorDePrueba sintetizador = new SintetizadorDePrueba();
-        double[] datos = {60.0, 500.0};
-
-        ComandoPuntual comando = new ComandoPuntual(sintetizador, datos);
-        datos[0] = 1.0;
+        ComandoPuntual comando = new ComandoPuntual(sintetizador,
+                new ParametrosNota(60, 500));
         comando.ejecutar();
 
         assertEquals(TipoAccion.PUNTUAL, sintetizador.tipoAccion);
@@ -41,7 +40,7 @@ class ComandosTest {
                 sintetizador.parametros);
         double[] consultados = comando.parametros();
         consultados[0] = 2.0;
-        assertArrayEquals(new double[] {60.0, 500.0},
+        assertArrayEquals(new double[] {60.0, 500.0, 1.0},
                 comando.parametros());
     }
 
@@ -50,11 +49,11 @@ class ComandosTest {
         SintetizadorDePrueba sintetizador = new SintetizadorDePrueba();
 
         ComandoInicio inicio =
-                new ComandoInicio(sintetizador, "nota-1", 60.0);
+                new ComandoInicio(sintetizador, "nota-1", new ParametrosNota(60));
         ComandoActualizacion actualizacion =
-                new ComandoActualizacion(sintetizador, "nota-1", 62.0);
+                new ComandoActualizacion(sintetizador, "nota-1", new ParametrosNota(62));
         ComandoFinalizacion finalizacion =
-                new ComandoFinalizacion(sintetizador, "nota-1", 60.0);
+                new ComandoFinalizacion(sintetizador, "nota-1", new ParametrosNota(60));
 
         inicio.ejecutar();
         assertEquals(TipoAccion.INICIO, sintetizador.tipoAccion);
@@ -66,7 +65,7 @@ class ComandosTest {
         assertArrayEquals(new double[0], sintetizador.parametros);
         assertTrue(inicio.toString().contains("identificadorAccion=nota-1"));
         assertThrows(IllegalArgumentException.class,
-                () -> new ComandoInicio(sintetizador, " ", 60.0));
+                () -> new ComandoInicio(sintetizador, " ", new ParametrosNota(60)));
     }
 
     @Test
@@ -87,15 +86,32 @@ class ComandosTest {
     }
 
     @Test
+    void reconstruyeParametrosGrabadosAntiguosConSusValoresMusicales() {
+        SintetizadorDePrueba sintetizador = new SintetizadorDePrueba();
+        FabricaComandosGrabados fabrica =
+                new FabricaComandosGrabados(id -> sintetizador);
+
+        Comando puntual = fabrica.reconstruir(new ComandoGrabado(
+                0, IdSintetizador.PIANO, TipoAccion.PUNTUAL,
+                new double[] {60.0, 0.75}));
+        Comando sostenido = fabrica.reconstruir(new ComandoGrabado(
+                0, IdSintetizador.PIANO, TipoAccion.INICIO,
+                new double[] {62.0}, 1));
+
+        assertEquals(new ParametrosNota(60, 300, 0.75), puntual.parametrosNota());
+        assertEquals(new ParametrosNota(62), sostenido.parametrosNota());
+    }
+
+    @Test
     void comandosPuntualesYSostenidosUsanElSintetizadorFalsoYSeRegistran()
             throws Exception {
         SintetizadorDePrueba sintetizador = new SintetizadorDePrueba();
 
         new ComandoPuntual(sintetizador,
                 new ParametrosNota(48, 500, 0.75)).ejecutar();
-        new ComandoInicio(sintetizador, "nota-2", 60.0).ejecutar();
-        new ComandoActualizacion(sintetizador, "nota-2", 62.0).ejecutar();
-        new ComandoFinalizacion(sintetizador, "nota-2", 62.0).ejecutar();
+        new ComandoInicio(sintetizador, "nota-2", new ParametrosNota(60)).ejecutar();
+        new ComandoActualizacion(sintetizador, "nota-2", new ParametrosNota(62)).ejecutar();
+        new ComandoFinalizacion(sintetizador, "nota-2", new ParametrosNota(62)).ejecutar();
 
         String log = Files.readString(
                 carpetaTemporal.resolve("powerband.log"));
