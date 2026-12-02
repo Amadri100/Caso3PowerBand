@@ -1,5 +1,94 @@
 # Preparación en Windows
 
+Para una vista general del diseño, consulte [Arquitectura de PowerBand](ARQUITECTURA.md).
+Para el detalle técnico de los algoritmos, bibliotecas, métodos principales y
+fragmentos de código, consulte [Análisis de algoritmos y bibliotecas](ANALISIS_ALGORITMOS_LIBRERIAS.md).
+
+## Diagrama de relaciones entre clases
+
+```mermaid
+classDiagram
+    Main --> VentanaPrincipal
+    Main --> FabricaControlador
+    FabricaControlador ..> Controlador : crea
+
+    VentanaPrincipal *-- PanelPrincipal
+    PanelPrincipal *-- PanelConexion
+    PanelPrincipal *-- PanelInstrumentos
+    PanelPrincipal *-- PanelEspacioTrabajo
+    PanelPrincipal *-- PanelGrabacion
+    PanelPrincipal *-- PanelSesiones
+    PanelPrincipal *-- PanelConfiguracion
+    VentanaPrincipal --> FachadaControlador
+    PanelPrincipal --> FachadaControlador
+    PanelConexion --> FachadaControlador
+    PanelInstrumentos --> FachadaControlador
+    PanelEspacioTrabajo --> FachadaControlador
+    PanelGrabacion --> FachadaControlador
+    PanelSesiones --> FachadaControlador
+    PanelConfiguracion --> FachadaControlador
+
+    FachadaControlador <|.. Controlador
+    FachadaControlador <|.. FachadaControladorFalsa
+    Controlador *-- ControladorDispositivos
+    Controlador *-- ControladorGrabaciones
+    Controlador --> ObservadorEstado
+
+    Entrada <|-- EntradaMicrofono
+    Entrada <|-- EntradaControl
+    Entrada <|-- EntradaTableta
+    EntradaMicrofono --> Microfono
+    EntradaControl --> Control
+    EntradaTableta --> Tableta
+
+    Instrumento <|-- Microfono
+    Instrumento <|-- Control
+    Instrumento <|-- Tableta
+    ControladorDispositivos o-- Entrada
+    ControladorDispositivos o-- Instrumento
+    ControladorDispositivos o-- Sintetizador
+    Instrumento --> Sintetizador
+    Instrumento --> BusComandos
+    Instrumento ..> Comando : crea
+
+    Sintetizador <|.. PianoSintetizador
+    Sintetizador <|.. BajoSintetizador
+    Sintetizador <|.. OrganoSintetizador
+    PianoSintetizador --> BandClient
+    BajoSintetizador --> BandClient
+    OrganoSintetizador --> BandClient
+
+    Comando <|.. ComandoPuntual
+    Comando <|.. ComandoSostenido
+    Comando <|.. ComandoReconstruido
+    ComandoSostenido <|-- ComandoInicio
+    ComandoSostenido <|-- ComandoActualizacion
+    ComandoSostenido <|-- ComandoFinalizacion
+    ComandoSostenido --> Sintetizador
+    BusComandos --> Comando
+    BusComandos o-- ObservadorComandos
+
+    ObservadorComandos <|.. Grabador
+    ControladorGrabaciones *-- BusComandos
+    ControladorGrabaciones *-- Grabador
+    ControladorGrabaciones *-- CargadorGrabaciones
+    ControladorGrabaciones *-- FinalizadorGrabacion
+    ControladorGrabaciones *-- Reproductor
+    ControladorGrabaciones --> ArchivosGrabacion
+    Grabador --> ArchivoRegistros
+    CargadorGrabaciones --> ArchivosGrabacion
+    CargadorGrabaciones --> ListaGrabaciones
+    CargadorGrabaciones --> BuscadorIndice
+    CargadorGrabaciones --> GrabacionAbierta
+    FinalizadorGrabacion --> Grabador
+    FinalizadorGrabacion --> ArchivosGrabacion
+    Reproductor --> GrabacionAbierta
+    Reproductor --> FabricaComandosGrabados
+    FabricaComandosGrabados --> ComandoGrabado
+    FabricaComandosGrabados ..> Comando : reconstruye
+    FabricaComandosGrabados --> Sintetizador
+```
+
 El proyecto utiliza Java 21 y Maven. Desde `powerband`, ejecute `mvn test`
 para compilar el proyecto y extraer las bibliotecas nativas en
 `powerband/target/natives`. En VS Code, abra la raíz del repositorio y use
