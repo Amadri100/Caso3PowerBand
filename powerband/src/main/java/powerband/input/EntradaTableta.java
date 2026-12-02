@@ -35,7 +35,6 @@ public class EntradaTableta extends Entrada {
     private volatile String dispositivoSeleccionado;
     private volatile boolean modoDescubrimiento = true;
     private volatile Consumer<String> observadorRetiro;
-    private final ConfirmadorPresenciaTableta confirmadorPresencia;
 
     public EntradaTableta() {
         this((Tableta) null, null);
@@ -47,17 +46,8 @@ public class EntradaTableta extends Entrada {
 
     public EntradaTableta(Tableta tableta,
                           Consumer<Entrada> callbackDesconexion) {
-        this(tableta, callbackDesconexion,
-                FabricaConfirmadorPresenciaTableta.crear());
-    }
-
-    EntradaTableta(Tableta tableta,
-                   Consumer<Entrada> callbackDesconexion,
-                   ConfirmadorPresenciaTableta confirmadorPresencia) {
         super("tableta", callbackDesconexion);
         this.tableta = tableta;
-        this.confirmadorPresencia = Objects.requireNonNull(
-                confirmadorPresencia, "confirmadorPresencia");
         superficie.setBackground(Color.WHITE);
     }
 
@@ -155,25 +145,6 @@ public class EntradaTableta extends Entrada {
         observadorRetiro = Objects.requireNonNull(observador, "observador");
     }
  
-    public ResultadoVerificacionTableta verificarPresenciaTableta(
-            String id) {
-        Objects.requireNonNull(id, "id");
-        PenDevice dispositivo = dispositivosDetectados.values().stream()
-                .filter(actual -> identificador(actual).equals(id))
-                .findFirst()
-                .orElse(null);
-        String fisico = dispositivo == null
-                ? id.startsWith("tableta:")
-                        ? id.substring("tableta:".length())
-                        : id
-                : dispositivo.getPhysicalId();
-        String nombre = dispositivo == null ? "" : dispositivo.getName();
-        IdentidadTabletaJPen identidad =
-                IdentidadTabletaJPen.desdePen(
-                        id, fisico, nombre);
-        return confirmadorPresencia.verificar(identidad);
-    }
-
     private void confirmarRetiro(PenDevice dispositivo) {
         String id = identificador(dispositivo);
         if (!id.equals(dispositivoSeleccionado)) {

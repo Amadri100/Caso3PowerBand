@@ -43,8 +43,11 @@ notificando a los observadores.
 
 ## Dispositivos por instrumento
 
-En **Instrumentos**, seleccione el instrumento, actualice la lista y asigne un
-dispositivo compatible. La captura solo se inicia para instrumentos con
+En **Instrumentos**, pulse **Actualizar dispositivos** para consultar las
+entradas y seleccione un instrumento para asignarle un dispositivo compatible.
+La detección de la tableta requiere haber abierto su área de trabajo; si no
+está disponible, se informa el error sin impedir consultar las otras entradas.
+La captura solo se inicia para instrumentos con
 dispositivo asignado. Al conectar, las asignaciones de sintetizador se cargan o
 restauran; la pantalla **Espacio de trabajo** muestra el estado resumido de
 cada instrumento y distingue si falta asignar un dispositivo o sintetizador.
@@ -61,7 +64,17 @@ el nivel RMS mínimo que cuenta como sonido. Si el nivel cae por debajo del
 umbral o deja de detectarse un tono, la nota sostenida se libera tras una pausa
 breve. También se libera automáticamente si la captura deja de entregar
 muestras después de un tono válido; silenciar el micrófono la libera de
-inmediato.
+inmediato. Para los eventos nuevos se suma 0,2 a la amplitud detectada antes
+de aplicar los límites existentes; el resultado sigue limitado a 1.
+
+## Grabación y sesiones
+
+El **Espacio de trabajo** indica si la grabación está activa. En **Sesiones**
+se muestra el nombre y la fecha y hora locales de cada grabación; la búsqueda
+se realiza por nombre. Durante una reproducción, **Detener** la interrumpe y
+libera sus voces sin detener las notas en vivo. Al reproducir de nuevo, la
+sesión comienza desde el principio. Estas funciones no cambian el formato de
+las grabaciones existentes.
 
 En un mando, el gatillo derecho aumenta y el izquierdo reduce la amplitud de
 las notas sostenidas; los ejes `RZ` y `Z` corresponden respectivamente a esos
@@ -75,8 +88,14 @@ un canal. Los controles se filtran por tipo y componentes de JInput. Cuando la
 API no permite distinguir dos dispositivos con los mismos datos de identidad,
 se omiten ambos para evitar una selección equivocada.
 
-JInput puede conservar su enumeración inicial: un control conectado después
-del inicio puede requerir reiniciar la aplicación. Cada dos segundos se
+JInput conserva la enumeración inicial de controles: el botón **Actualizar
+dispositivos** no garantiza detectar un mando conectado o reconectado durante
+la sesión. Si el mando no aparece o deja de responder, cierre PowerBand por
+completo, conecte y encienda el mando y vuelva a iniciar PowerBand; después,
+seleccione y asigne el control nuevamente. Desconectar y reconectar solo la
+conexión con SuperCollider no reinicia JInput.
+
+Cada dos segundos se
 comprueba la presencia de los micrófonos asignados y la respuesta de los
 controles asignados que no estén capturando; durante la captura, el control
 comprueba su respuesta continuamente. Un fallo de `poll()` indica que el
@@ -90,9 +109,12 @@ asignación: vuelva a seleccionarla. Si la identidad resulta ambigua, se
 notifica y no se presume una retirada. JPen/Wintab procesa las notificaciones
 de retirada que reciba, pero puede conservar los lápices observados y no
 garantiza avisar cuando se desconectan: su presencia en la lista no confirma
-que sigan conectados. Al conectar la aplicación, la captura de las entradas asignadas se inicia en
-segundo plano; las entradas sin asignar permanecen desconectadas. Los estados
-de conexión y los errores se muestran en la interfaz.
+que sigan conectados. No se realiza una verificación secundaria por Raw Input;
+si la tableta deja de responder sin aviso, revise su conexión y reinicie
+PowerBand si es necesario. Al conectar la aplicación, la captura de las
+entradas asignadas se inicia en segundo plano; las entradas sin asignar
+permanecen desconectadas. Los estados de conexión y los errores se muestran
+en la interfaz.
 
 ## Comprobación manual en Windows
 
@@ -121,8 +143,9 @@ completamente con `mvn test`:
    asignación y se actualiza su selector, sin retirar las otras asignaciones.
    Java Sound y JInput pueden no reflejar inmediatamente estos cambios.
 6. Reconecte cada dispositivo y actualice su lista. Verifique que no se
-   reasigne automáticamente y asígnelo de nuevo si aparece; si el control no
-   reaparece, reinicie la aplicación.
+   reasigne automáticamente y asígnelo de nuevo si aparece. Si el control no
+   reaparece o no responde, cierre PowerBand, conecte y encienda el mando y
+   vuelva a iniciar la aplicación antes de seleccionarlo y asignarlo.
 7. Retire la tableta asignada y observe si Wintab notifica su retirada.
    La notificación no está garantizada: una entrada recordada no demuestra
    que la tableta siga conectada. La inactividad del lápiz por sí sola no debe

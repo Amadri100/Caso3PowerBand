@@ -1,5 +1,6 @@
 package powerband.controlador;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -132,6 +133,29 @@ class VigilanciaDispositivosTest {
         assertTrue(fixture.retiro().await(5, TimeUnit.SECONDS));
         assertTrue(fixture.controlador().dispositivoPorInstrumento().isEmpty());
         assertEquals(List.of("tableta"), fixture.desconexiones());
+    }
+
+    @Test
+    void noCompruebaPeriodicamenteLaTabletaNiGeneraMensajesRawInput()
+            throws Exception {
+        List<String> consultados = new CopyOnWriteArrayList<>();
+        Fixture fixture = crear((instrumento, id) -> {
+            consultados.add(instrumento);
+            return DisponibilidadDispositivo.NO_DISPONIBLE;
+        });
+        assertTrue(fixture.controlador().asignarDispositivo("tableta", "pen"));
+        Path log = temporal.resolve("powerband.log");
+        String contenidoAntes = Files.exists(log) ? Files.readString(log) : "";
+
+        fixture.controlador().verificarDesconexiones();
+        fixture.controlador().verificarDesconexiones();
+
+        assertTrue(consultados.isEmpty());
+        assertEquals(Map.of("tableta", "pen"),
+                fixture.controlador().dispositivoPorInstrumento());
+        assertTrue(fixture.desconexiones().isEmpty());
+        assertTrue(fixture.errores().isEmpty());
+        assertEquals(contenidoAntes, Files.exists(log) ? Files.readString(log) : "");
     }
 
     @Test

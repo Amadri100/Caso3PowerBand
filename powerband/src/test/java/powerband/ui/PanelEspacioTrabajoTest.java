@@ -2,9 +2,13 @@ package powerband.ui;
 
 import javax.swing.SwingUtilities;
 
+import java.lang.reflect.Proxy;
+import java.util.concurrent.atomic.AtomicReference;
+
 import org.junit.jupiter.api.Test;
 
 import powerband.controlador.FachadaControladorFalsa;
+import powerband.controlador.FachadaControlador;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -13,6 +17,36 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PanelEspacioTrabajoTest {
+
+    @Test
+    void reflejaGrabacionInicialFinalizacionYDesconexion() throws Exception {
+        FachadaControladorFalsa controlador = new FachadaControladorFalsa();
+        controlador.conectar();
+        controlador.iniciarGrabacion();
+        FachadaControlador fachada = (FachadaControlador) Proxy.newProxyInstance(
+                FachadaControlador.class.getClassLoader(),
+                new Class<?>[] {FachadaControlador.class},
+                (proxy, metodo, argumentos) -> metodo.getName().equals("superficieTableta")
+                        ? null : metodo.invoke(controlador, argumentos));
+        AtomicReference<PanelEspacioTrabajo> referencia = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> {
+            PanelEspacioTrabajo panel = new PanelEspacioTrabajo(fachada);
+            referencia.set(panel);
+            panel.addNotify();
+            assertEquals("Grabación: Grabando", panel.estadoGrabacion().getText());
+        });
+        controlador.detenerGrabacion("Nueva");
+        SwingUtilities.invokeAndWait(() -> assertEquals("Grabación: Inactivo",
+                referencia.get().estadoGrabacion().getText()));
+        controlador.iniciarGrabacion();
+        SwingUtilities.invokeAndWait(() -> assertEquals("Grabación: Grabando",
+                referencia.get().estadoGrabacion().getText()));
+        controlador.desconectar();
+        SwingUtilities.invokeAndWait(() -> {
+            assertEquals("Grabación: Inactivo", referencia.get().estadoGrabacion().getText());
+            referencia.get().removeNotify();
+        });
+    }
 
     @Test
     void muestraEstadoYControlaSilencioYDescubrimiento() throws Exception {

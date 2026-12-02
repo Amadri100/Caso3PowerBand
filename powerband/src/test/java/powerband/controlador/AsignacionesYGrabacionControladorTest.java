@@ -13,8 +13,10 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.LongSupplier;
@@ -25,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import powerband.comandos.BusComandos;
+import powerband.comandos.ComandoPuntual;
 import powerband.comandos.FabricaComandosGrabados;
 import powerband.comandos.TipoAccion;
 import powerband.excepciones.FalloTransporteException;
@@ -45,6 +48,7 @@ import powerband.instrumentos.Microfono;
 import powerband.instrumentos.Tableta;
 import powerband.logging.LoggerPowerBand;
 import powerband.sintetizadores.IdSintetizador;
+import powerband.sintetizadores.ParametrosNota;
 import powerband.sintetizadores.Sintetizador;
 import powerband.util.Constantes;
 
@@ -525,12 +529,119 @@ class AsignacionesYGrabacionControladorTest {
                 "control:r1", 1.0));
 
         assertEquals(List.of("Sesion finalizada"), controlador.buscarSesiones("finalizada"));
+        assertEquals("Sesion finalizada",
+                controlador.buscarDetallesSesiones("FINALIZADA").get(0).nombre());
+        assertEquals(fixture.cargador().listar().get(0).fechaEpochMillis(),
+                controlador.listarDetallesSesiones().get(0).fechaEpochMillis());
+        assertEquals(controlador.listarDetallesSesiones(),
+                controlador.buscarDetallesSesiones("FINALIZADA"));
         try (GrabacionAbierta grabacion = fixture.cargador()
                 .abrir("Sesion finalizada").orElseThrow()) {
             assertTrue(grabacion.siguienteComando().isPresent());
             assertTrue(grabacion.siguienteComando().isEmpty());
         }
         controlador.desconectar();
+    }
+
+    @Test
+    void estadoVuelveAConectadoSiFallaLaFinalizacion() throws Exception {
+        Fixture fixture = crearFixture();
+        Controlador controlador = fixture.controlador();
+        assertTrue(controlador.conectar());
+        controlador.iniciarGrabacion();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> controlador.detenerGrabacion(""));
+        assertFalse(fixture.grabador().estaGrabando());
+        assertEquals(EstadoControlador.CONECTADO, controlador.estadoActual());
+        controlador.desconectar();
+    }
+
+    @Test
+    void detenerAntesDeQueElHiloEntreAlReproductorEvitaEjecutarComandos()
+            throws Exception {
+        Fixture fixture = crearFixture();
+        Controlador controlador = fixture.controlador();
+        assertTrue(controlador.conectar());
+        assertTrue(controlador.asignarSintetizador("control", IdSintetizador.PIANO));
+        controlador.iniciarGrabacion();
+        fixture.control().procesarEvento(eventoBotonDePrueba("control:l1", 1.0));
+        controlador.detenerGrabacion("Temprana");
+        int ejecucionesPrevias = fixture.piano().ejecuciones().get();
+
+        ArchivosGrabacion archivos = ArchivosGrabacion.inicializar(carpetaTemporal);
+        BusComandos bus = new BusComandos();
+        Grabador grabador = new Grabador(archivos.directorio(), System::nanoTime);
+        Reproductor reproductor = new Reproductor(
+                new FabricaComandosGrabados(fixture.sintetizadores()::get)::reconstruir,
+                System::nanoTime, LockSupport::parkNanos);
+        ControladorGrabaciones grabaciones = new ControladorGrabaciones(
+                bus, grabador, new CargadorGrabaciones(archivos),
+                new FinalizadorGrabacion(grabador, archivos), reproductor, archivos);
+        CountDownLatch terminado = new CountDownLatch(1);
+        AtomicReference<Throwable> fallo = new AtomicReference<>();
+        synchronized (grabaciones) {
+            grabaciones.iniciarReproduccion("Temprana",
+                    fixture.cargador().abrir("Temprana").orElseThrow(), error -> {
+                        fallo.set(error);
+                        terminado.countDown();
+                    });
+            assertTrue(grabaciones.solicitarDetencionReproduccion());
+        }
+        assertTrue(terminado.await(5, TimeUnit.SECONDS));
+        assertNull(fallo.get());
+        assertEquals(ejecucionesPrevias, fixture.piano().ejecuciones().get());
+        controlador.desconectar();
+    }
+
+    @Test
+    void detenerReproduccionPermiteEmpezarDeNuevo() throws Exception {
+        AtomicLong reloj = new AtomicLong();
+        LinkedBlockingQueue<Boolean> esperas = new LinkedBlockingQueue<>();
+        LinkedBlockingQueue<Boolean> finales = new LinkedBlockingQueue<>();
+        CountDownLatch bloqueo = new CountDownLatch(1);
+        Fixture fixture = crearFixture(reloj::get, nanos -> {
+            esperas.add(true);
+            bloqueo.await();
+        });
+        Controlador controlador = fixture.controlador();
+        controlador.registrarObservadorEstado(new ObservadorEstado() {
+            @Override
+            public void estadoCambiado(EstadoControlador estado) {
+                if (estado == EstadoControlador.CONECTADO) {
+                    finales.add(true);
+                }
+            }
+
+            @Override
+            public void errorNotificado(String mensaje, Throwable causa) {
+            }
+        });
+        assertTrue(controlador.conectar());
+        finales.clear();
+        controlador.iniciarGrabacion();
+        ComandoPuntual nota = new ComandoPuntual(fixture.piano(),
+                new ParametrosNota(60, 300, 0.75));
+        assertTrue(fixture.grabador().comandoEnviado(nota, reloj.get()));
+        reloj.set(TimeUnit.SECONDS.toNanos(10));
+        assertTrue(fixture.grabador().comandoEnviado(nota, reloj.get()));
+        controlador.detenerGrabacion("Repetir");
+        finales.clear();
+        int previas = fixture.piano().ejecuciones().get();
+        try {
+            for (int intento = 0; intento < 2; intento++) {
+                assertTrue(controlador.reproducirSesion("Repetir"));
+                assertEquals(Boolean.TRUE, esperas.poll(5, TimeUnit.SECONDS));
+                assertTrue(controlador.detenerReproduccion());
+                assertEquals(Boolean.TRUE, finales.poll(5, TimeUnit.SECONDS));
+                assertEquals(EstadoControlador.CONECTADO, controlador.estadoActual());
+            }
+            assertEquals(previas + 2, fixture.piano().ejecuciones().get());
+            assertFalse(controlador.detenerReproduccion());
+        } finally {
+            bloqueo.countDown();
+            controlador.desconectar();
+        }
     }
 
     private static EventoControl eventoBotonDePrueba(

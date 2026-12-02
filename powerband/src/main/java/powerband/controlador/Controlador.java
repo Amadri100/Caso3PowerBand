@@ -123,6 +123,7 @@ public final class Controlador implements FachadaControlador {
         return getInstance();
     }
 
+    @Override
     public synchronized EstadoControlador estadoActual() {
         return estado;
     }
@@ -216,6 +217,11 @@ public final class Controlador implements FachadaControlador {
     @Override
     public List<DispositivoEntrada> listarDispositivos(String instrumentoId) {
         return dispositivos.listarDispositivos(instrumentoId);
+    }
+
+    @Override
+    public ResultadoActualizacionDispositivos actualizarDispositivos() {
+        return dispositivos.actualizarDispositivos();
     }
 
     @Override
@@ -362,9 +368,12 @@ public final class Controlador implements FachadaControlador {
             }
             cambiarEstado(EstadoControlador.CONECTADO);
         } catch (IOException | RuntimeException excepcion) {
+            boolean sigueGrabando = grabaciones.estaGrabando();
             synchronized (this) {
-                grabando = false;
+                grabando = sigueGrabando;
             }
+            cambiarEstado(sigueGrabando
+                    ? EstadoControlador.GRABANDO : EstadoControlador.CONECTADO);
             notificarError("No se pudo finalizar la grabación", excepcion);
             throw excepcion instanceof RuntimeException runtime
                     ? runtime
@@ -396,6 +405,28 @@ public final class Controlador implements FachadaControlador {
     }
 
     @Override
+    public List<DetalleSesion> listarDetallesSesiones() {
+        try {
+            return grabaciones.listarDetallesSesiones();
+        } catch (IOException excepcion) {
+            notificarError("No se pudieron listar las grabaciones", excepcion);
+            throw new IllegalStateException(
+                    "No se pudieron listar las grabaciones", excepcion);
+        }
+    }
+
+    @Override
+    public List<DetalleSesion> buscarDetallesSesiones(String nombre) {
+        try {
+            return grabaciones.buscarDetallesSesiones(nombre);
+        } catch (IOException excepcion) {
+            notificarError("No se pudieron listar las grabaciones", excepcion);
+            throw new IllegalStateException(
+                    "No se pudieron listar las grabaciones", excepcion);
+        }
+    }
+
+    @Override
     public boolean reproducirSesion(String nombre) {
         if (desconectando) {
             return false;
@@ -405,6 +436,16 @@ public final class Controlador implements FachadaControlador {
                 return false;
             }
             return reproducirSesionCoordinada(nombre);
+        }
+    }
+
+    @Override
+    public boolean detenerReproduccion() {
+        synchronized (bloqueoCicloVida) {
+            if (desconectando) {
+                return false;
+            }
+            return grabaciones.solicitarDetencionReproduccion();
         }
     }
 
@@ -442,6 +483,7 @@ public final class Controlador implements FachadaControlador {
             synchronized (this) {
                 reproduciendo = false;
             }
+            cambiarEstado(EstadoControlador.CONECTADO);
             notificarError("No se pudo reproducir la sesión", excepcion);
             return false;
         }

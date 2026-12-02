@@ -44,10 +44,17 @@ public final class Reproductor {
 
     public void reproducir(GrabacionAbierta grabacion)
             throws IOException, InterruptedException {
+        reproducir(grabacion, () -> { });
+    }
+
+    public void reproducir(GrabacionAbierta grabacion, Runnable alIniciar)
+            throws IOException, InterruptedException {
         Objects.requireNonNull(grabacion, "grabacion");
+        Objects.requireNonNull(alIniciar, "alIniciar");
         try (GrabacionAbierta lectura = grabacion) {
             iniciarControl();
             try {
+                alIniciar.run();
                 reproducirLectura(lectura);
             } finally {
                 terminarControl();

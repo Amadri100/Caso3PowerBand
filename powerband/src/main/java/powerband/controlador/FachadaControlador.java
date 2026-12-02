@@ -4,9 +4,9 @@ import java.awt.Component;
 import java.util.List;
 import java.util.Map;
 
-import powerband.util.DispositivoEntrada;
 import powerband.input.EstadoEntrada;
 import powerband.sintetizadores.IdSintetizador;
+import powerband.util.DispositivoEntrada;
 
 public interface FachadaControlador {
 
@@ -17,6 +17,8 @@ public interface FachadaControlador {
     public List<String> listarDispositivos();
 
     public List<DispositivoEntrada> listarDispositivos(String instrumentoId);
+
+    public ResultadoActualizacionDispositivos actualizarDispositivos();
 
     public Component superficieTableta();
 
@@ -58,7 +60,15 @@ public interface FachadaControlador {
 
     public List<String> buscarSesiones(String nombre);
 
+    public List<DetalleSesion> listarDetallesSesiones();
+
+    public List<DetalleSesion> buscarDetallesSesiones(String nombre);
+
     public boolean reproducirSesion(String nombre);
+
+    public boolean detenerReproduccion();
+
+    public EstadoControlador estadoActual();
 
     public void registrarObservadorEstado(ObservadorEstado observador);
 

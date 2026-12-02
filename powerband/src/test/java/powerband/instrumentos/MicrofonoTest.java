@@ -17,9 +17,27 @@ import powerband.util.Constantes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MicrofonoTest {
+
+    @Test
+    void sumaElIncrementoAntesDeAplicarLosLimites() {
+        Microfono microfono = new Microfono();
+        try {
+            assertEquals(0.75, microfono.normalizarAmplitud(0.5), 0.000001);
+            assertEquals(0.8, microfono.normalizarAmplitud(0.6), 0.000001);
+            assertEquals(1.0, microfono.normalizarAmplitud(0.9), 0.000001);
+            assertEquals(0.75, microfono.normalizarAmplitud(-1), 0.000001);
+            assertThrows(IllegalArgumentException.class,
+                    () -> microfono.normalizarAmplitud(Double.NaN));
+            assertThrows(IllegalArgumentException.class,
+                    () -> microfono.normalizarAmplitud(Double.POSITIVE_INFINITY));
+        } finally {
+            microfono.restablecerAFabrica();
+        }
+    }
 
     @Test
     void finalizaLaVozTrasSilencioYMuteLaDetieneInmediatamente() {

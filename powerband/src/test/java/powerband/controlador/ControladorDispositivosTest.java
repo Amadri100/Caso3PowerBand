@@ -32,6 +32,40 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ControladorDispositivosTest {
 
     @Test
+    void actualizaTodasLasEntradasYConservaExitosAnteUnFallo() {
+        BusComandos bus = new BusComandos();
+        Microfono microfono = new Microfono(null, bus);
+        Control control = new Control(null, bus);
+        Tableta tableta = new Tableta(null, bus);
+        List<String> consultados = new ArrayList<>();
+        List<String> errores = new ArrayList<>();
+        IllegalStateException falloTableta = new IllegalStateException("sin proveedor");
+        ControladorDispositivos controlador = new ControladorDispositivos(
+                microfono, control, tableta,
+                entradaMicrofonoInactiva(microfono),
+                entradaControlInactivo(control),
+                entradaTabletaInactiva(tableta), new HashMap<>(),
+                instrumento -> {
+                    consultados.add(instrumento);
+                    if ("tableta".equals(instrumento)) {
+                        throw falloTableta;
+                    }
+                    return List.of(new DispositivoEntrada(instrumento, instrumento));
+                }, (mensaje, causa) -> errores.add(mensaje),
+                (entrada, motivo, causa) -> { });
+
+        ResultadoActualizacionDispositivos resultado = controlador.actualizarDispositivos();
+
+        assertEquals(List.of("microfono", "control", "tableta"), consultados);
+        assertEquals("microfono", resultado.dispositivos().get("microfono").get(0).id());
+        assertEquals("control", resultado.dispositivos().get("control").get(0).id());
+        assertEquals(falloTableta, resultado.fallos().get("tableta"));
+        assertFalse(resultado.dispositivos().containsKey("tableta"));
+        assertEquals(1, errores.size());
+        assertTrue(controlador.dispositivoPorInstrumento().isEmpty());
+    }
+
+    @Test
     void noIniciaEntradasSinDispositivoYLasIniciaAlAsignarlasConectado()
             throws Exception {
         BusComandos bus = new BusComandos();

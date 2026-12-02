@@ -16,10 +16,13 @@ import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.Timer;
 
+import powerband.controlador.EstadoControlador;
 import powerband.controlador.FachadaControlador;
+import powerband.controlador.ObservadorEstado;
 import powerband.input.EstadoEntrada;
 import powerband.logging.Log;
 import powerband.logging.LoggerPowerBand;
@@ -43,6 +46,7 @@ public final class PanelEspacioTrabajo extends JPanel {
     private final Map<String, JLabel> indicadores = new LinkedHashMap<>();
     private final JLabel estadoTableta = new JLabel(
             "Abre esta vista para detectar y usar la tableta.");
+    private final JLabel estadoGrabacion = new JLabel("Grabación: Inactivo");
     private final JCheckBox silenciarMicrofono =
             new JCheckBox("Silenciar micrófono");
     private final JCheckBox modoDescubrimiento = new JCheckBox(
@@ -50,6 +54,17 @@ public final class PanelEspacioTrabajo extends JPanel {
     private final Timer actualizadorEstados;
     private final Component superficieTableta;
     private SwingWorker<Integer, Void> consultaTableta;
+    private boolean observadorRegistrado;
+    private final ObservadorEstado observador = new ObservadorEstado() {
+        @Override
+        public void estadoCambiado(EstadoControlador estado) {
+            SwingUtilities.invokeLater(() -> actualizarGrabacion(controlador.estadoActual()));
+        }
+
+        @Override
+        public void errorNotificado(String mensaje, Throwable causa) {
+        }
+    };
 
     public PanelEspacioTrabajo(FachadaControlador controlador) {
         this.controlador = Objects.requireNonNull(
@@ -107,15 +122,28 @@ public final class PanelEspacioTrabajo extends JPanel {
         return estadoTableta;
     }
 
+    protected JLabel estadoGrabacion() {
+        return estadoGrabacion;
+    }
+
     @Override
     public void addNotify() {
         super.addNotify();
+        if (!observadorRegistrado) {
+            controlador.registrarObservadorEstado(observador);
+            observadorRegistrado = true;
+        }
+        actualizarGrabacion(controlador.estadoActual());
         actualizadorEstados.start();
     }
 
     @Override
     public void removeNotify() {
         actualizadorEstados.stop();
+        if (observadorRegistrado) {
+            controlador.retirarObservadorEstado(observador);
+            observadorRegistrado = false;
+        }
         if (consultaTableta != null && !consultaTableta.isDone()) {
             consultaTableta.cancel(true);
         }
@@ -152,10 +180,16 @@ public final class PanelEspacioTrabajo extends JPanel {
 
         JPanel controles = new JPanel(new GridLayout(0, 1));
         controles.setBackground(ConstantesGUI.COLOR_BLANCO);
+        controles.add(estadoGrabacion);
         controles.add(silenciarMicrofono);
         panel.add(lista, BorderLayout.CENTER);
         panel.add(controles, BorderLayout.SOUTH);
         return panel;
+    }
+
+    private void actualizarGrabacion(EstadoControlador estado) {
+        estadoGrabacion.setText(estado == EstadoControlador.GRABANDO
+                ? "Grabación: Grabando" : "Grabación: Inactivo");
     }
 
     private JPanel crearPanelTableta() {

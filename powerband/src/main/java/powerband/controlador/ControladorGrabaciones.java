@@ -2,14 +2,12 @@ package powerband.controlador;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
 
-import powerband.archivos.EntradaListaGrabacion;
 import powerband.archivos.ValidacionesGenerales;
 import powerband.comandos.BusComandos;
 import powerband.grabaciones.ArchivosGrabacion;
@@ -31,6 +29,7 @@ final class ControladorGrabaciones {
     private final Reproductor reproductor;
     private final ArchivosGrabacion archivos;
     private volatile Thread hiloReproduccion;
+    private boolean detencionPendiente;
 
     protected ControladorGrabaciones(
             BusComandos busComandos, Grabador grabador,
@@ -54,28 +53,42 @@ final class ControladorGrabaciones {
     void finalizar(String nombre) throws IOException {
         synchronized (busComandos) {
             busComandos.quitarObservador(grabador);
-            finalizador.finalizar(nombre);
+            try {
+                finalizador.finalizar(nombre);
+            } catch (IOException | RuntimeException excepcion) {
+                if (grabador.estaGrabando()) {
+                    busComandos.registrarObservador(grabador);
+                }
+                throw excepcion;
+            }
         }
     }
 
+    protected List<DetalleSesion> listarDetallesSesiones() throws IOException {
+        return cargador.listar().stream()
+                .map(entrada -> new DetalleSesion(
+                        entrada.nombre(), entrada.fechaEpochMillis()))
+                .toList();
+    }
+
     protected List<String> listarSesiones() throws IOException {
-        List<String> nombres = new ArrayList<>();
-        for (EntradaListaGrabacion entrada : cargador.listar()) {
-            nombres.add(entrada.nombre());
-        }
-        return List.copyOf(nombres);
+        return listarDetallesSesiones().stream()
+                .map(DetalleSesion::nombre).toList();
     }
 
     protected List<String> buscarSesiones(String nombre) throws IOException {
         ValidacionesGenerales.validarNombre(nombre);
+        return buscarDetallesSesiones(nombre).stream()
+                .map(DetalleSesion::nombre).toList();
+    }
+
+    protected List<DetalleSesion> buscarDetallesSesiones(String nombre)
+            throws IOException {
+        ValidacionesGenerales.validarNombre(nombre);
         String filtro = nombre.toLowerCase(Locale.ROOT);
-        List<String> coincidencias = new ArrayList<>();
-        for (String sesion : listarSesiones()) {
-            if (sesion.toLowerCase(Locale.ROOT).contains(filtro)) {
-                coincidencias.add(sesion);
-            }
-        }
-        return List.copyOf(coincidencias);
+        return listarDetallesSesiones().stream()
+                .filter(sesion -> sesion.nombre().toLowerCase(Locale.ROOT).contains(filtro))
+                .toList();
     }
 
     protected Optional<GrabacionAbierta> abrir(String nombre) throws IOException {
@@ -87,7 +100,13 @@ final class ControladorGrabaciones {
         Thread hilo = new Thread(() -> {
             Throwable fallo = null;
             try {
-                reproductor.reproducir(grabacion);
+                reproductor.reproducir(grabacion, () -> {
+                    synchronized (this) {
+                        if (detencionPendiente) {
+                            reproductor.detener();
+                        }
+                    }
+                });
             } catch (IOException | InterruptedException | RuntimeException | Error excepcion) {
                 if (excepcion instanceof InterruptedException) {
                     Thread.currentThread().interrupt();
@@ -106,6 +125,7 @@ final class ControladorGrabaciones {
         }, "reproduccion-" + nombre);
         hilo.setDaemon(true);
         synchronized (this) {
+            detencionPendiente = false;
             hiloReproduccion = hilo;
         }
         try {
@@ -132,6 +152,15 @@ final class ControladorGrabaciones {
         if (hiloReproduccion == Thread.currentThread()) {
             hiloReproduccion = null;
         }
+    }
+
+    synchronized boolean solicitarDetencionReproduccion() {
+        if (hiloReproduccion == null) {
+            return false;
+        }
+        detencionPendiente = true;
+        reproductor.detener();
+        return true;
     }
 
     protected Throwable abortarGrabacion(Throwable fallo, boolean grabando) {

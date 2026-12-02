@@ -2,6 +2,10 @@ package powerband.ui;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
@@ -12,11 +16,15 @@ import java.util.function.BiFunction;
 
 import javax.swing.AbstractButton;
 import javax.swing.JList;
+import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.Test;
 
+import powerband.controlador.DetalleSesion;
+import powerband.controlador.EstadoControlador;
 import powerband.controlador.FachadaControlador;
+import powerband.controlador.ObservadorEstado;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -29,12 +37,13 @@ public class PanelSesionesTest {
     @Test
     public void cargaLasSesionesEnElOrdenDeLaFachadaFueraDelEdt()
             throws Exception {
-        List<String> sesiones = List.of("Primera", "Segunda");
+        List<DetalleSesion> sesiones = List.of(
+                sesion("Primera"), sesion("Segunda"));
         AtomicInteger consultas = new AtomicInteger();
         CountDownLatch consultaIniciada = new CountDownLatch(1);
         CountDownLatch permitirConsulta = new CountDownLatch(1);
         FachadaControlador controlador = fachada((metodo, argumentos) -> {
-            if (metodo.getName().equals("listarSesiones")) {
+            if (metodo.getName().equals("listarDetallesSesiones")) {
                 consultas.incrementAndGet();
                 assertFalse(SwingUtilities.isEventDispatchThread());
                 consultaIniciada.countDown();
@@ -63,10 +72,17 @@ public class PanelSesionesTest {
         permitirConsulta.countDown();
         assertTrue(botonHabilitado.await(5, TimeUnit.SECONDS));
         SwingUtilities.invokeAndWait(() -> {
-            JList<String> lista = panelReferencia.get().listaSesiones();
+            JList<DetalleSesion> lista = panelReferencia.get().listaSesiones();
             assertEquals(2, lista.getModel().getSize());
-            assertEquals("Primera", lista.getModel().getElementAt(0));
-            assertEquals("Segunda", lista.getModel().getElementAt(1));
+            assertEquals("Primera", lista.getModel().getElementAt(0).nombre());
+            assertEquals("Segunda", lista.getModel().getElementAt(1).nombre());
+            JLabel celda = (JLabel) lista.getCellRenderer().getListCellRendererComponent(
+                    lista, lista.getModel().getElementAt(0), 0, false, false);
+            String fecha = DateTimeFormatter.ofLocalizedDateTime(
+                    FormatStyle.SHORT, FormatStyle.MEDIUM)
+                    .withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(123456789));
+            assertTrue(celda.getText().contains("Primera"));
+            assertTrue(celda.getText().contains(fecha));
             assertFalse(panelReferencia.get().botonReproducir().isEnabled());
         });
         assertEquals(1, consultas.get());
@@ -79,14 +95,14 @@ public class PanelSesionesTest {
         AtomicInteger busquedas = new AtomicInteger();
         AtomicReference<String> nombreBuscado = new AtomicReference<>();
         FachadaControlador controlador = fachada((metodo, argumentos) -> {
-            if (metodo.getName().equals("listarSesiones")) {
+            if (metodo.getName().equals("listarDetallesSesiones")) {
                 consultas.incrementAndGet();
-                return List.of("Completa");
+                return List.of(sesion("Completa"));
             }
-            if (metodo.getName().equals("buscarSesiones")) {
+            if (metodo.getName().equals("buscarDetallesSesiones")) {
                 busquedas.incrementAndGet();
                 nombreBuscado.set((String) argumentos[0]);
-                return List.of("Coincidencia");
+                return List.of(sesion("Coincidencia"));
             }
             throw new AssertionError(
                     "Operación inesperada: " + metodo.getName());
@@ -107,7 +123,7 @@ public class PanelSesionesTest {
         SwingUtilities.invokeAndWait(() -> {
             assertEquals("Coincidencia",
                     panelReferencia.get().listaSesiones()
-                            .getModel().getElementAt(0));
+                            .getModel().getElementAt(0).nombre());
             panelReferencia.get().campoBusqueda().setText("  ");
             panelReferencia.get().botonBuscar().doClick();
         });
@@ -116,7 +132,7 @@ public class PanelSesionesTest {
         SwingUtilities.invokeAndWait(() -> {
             assertEquals("Completa",
                     panelReferencia.get().listaSesiones()
-                            .getModel().getElementAt(0));
+                            .getModel().getElementAt(0).nombre());
         });
         assertEquals(1, busquedas.get());
         assertEquals("demo", nombreBuscado.get());
@@ -127,8 +143,8 @@ public class PanelSesionesTest {
     public void muestraEstadosVaciosParaListaYBusquedaSinCoincidencias()
             throws Exception {
         FachadaControlador controlador = fachada((metodo, argumentos) -> {
-            if (metodo.getName().equals("listarSesiones")
-                    || metodo.getName().equals("buscarSesiones")) {
+            if (metodo.getName().equals("listarDetallesSesiones")
+                    || metodo.getName().equals("buscarDetallesSesiones")) {
                 return List.of();
             }
             throw new AssertionError(
@@ -162,8 +178,8 @@ public class PanelSesionesTest {
             throws Exception {
         AtomicReference<String> sesionReproducida = new AtomicReference<>();
         FachadaControlador controlador = fachada((metodo, argumentos) -> {
-            if (metodo.getName().equals("listarSesiones")) {
-                return List.of("Primera", "Segunda");
+            if (metodo.getName().equals("listarDetallesSesiones")) {
+                return List.of(sesion("Primera"), sesion("Segunda"));
             }
             if (metodo.getName().equals("reproducirSesion")) {
                 sesionReproducida.set((String) argumentos[0]);
@@ -200,9 +216,9 @@ public class PanelSesionesTest {
         AtomicInteger consultas = new AtomicInteger();
         AtomicReference<Throwable> errorCapturado = new AtomicReference<>();
         FachadaControlador controlador = fachada((metodo, argumentos) -> {
-            if (metodo.getName().equals("listarSesiones")) {
+            if (metodo.getName().equals("listarDetallesSesiones")) {
                 if (consultas.getAndIncrement() == 0) {
-                    return List.of("Conservada");
+                    return List.of(sesion("Conservada"));
                 }
                 throw new IllegalStateException("fallo de consulta");
             }
@@ -224,7 +240,7 @@ public class PanelSesionesTest {
             assertEquals(1, panelReferencia.get().listaSesiones()
                     .getModel().getSize());
             assertEquals("Conservada", panelReferencia.get().listaSesiones()
-                    .getModel().getElementAt(0));
+                    .getModel().getElementAt(0).nombre());
             assertEquals(
                     "No se pudieron cargar las sesiones.",
                     panelReferencia.get().mensajeEstado().getText());
@@ -238,7 +254,7 @@ public class PanelSesionesTest {
     public void panelPrincipalIntegraLaVistaDeSesiones()
             throws Exception {
         FachadaControlador controlador = fachada((metodo, argumentos) -> {
-            if (metodo.getName().equals("listarSesiones")) {
+            if (metodo.getName().equals("listarDetallesSesiones")) {
                 return List.of();
             }
             if (Map.class.isAssignableFrom(metodo.getReturnType())) {
@@ -265,6 +281,58 @@ public class PanelSesionesTest {
         });
     }
 
+    @Test
+    public void habilitaDetenerDuranteReproduccionYActualizaAlFinalizar()
+            throws Exception {
+        AtomicReference<EstadoControlador> estado =
+                new AtomicReference<>(EstadoControlador.REPRODUCIENDO);
+        AtomicReference<ObservadorEstado> observador = new AtomicReference<>();
+        AtomicInteger detenciones = new AtomicInteger();
+        FachadaControlador controlador = fachada((metodo, argumentos) -> {
+            return switch (metodo.getName()) {
+                case "listarDetallesSesiones" -> List.of(sesion("Primera"));
+                case "estadoActual" -> estado.get();
+                case "registrarObservadorEstado" -> {
+                    observador.set((ObservadorEstado) argumentos[0]);
+                    yield null;
+                }
+                case "retirarObservadorEstado" -> {
+                    observador.set(null);
+                    yield null;
+                }
+                case "detenerReproduccion" -> {
+                    detenciones.incrementAndGet();
+                    estado.set(EstadoControlador.CONECTADO);
+                    observador.get().estadoCambiado(estado.get());
+                    yield true;
+                }
+                default -> throw new AssertionError(metodo.getName());
+            };
+        });
+        AtomicReference<PanelSesiones> referencia = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> {
+            PanelSesiones panel = new PanelSesiones(controlador);
+            referencia.set(panel);
+            panel.addNotify();
+        });
+        esperarDisponible(referencia.get().botonActualizar());
+        SwingUtilities.invokeAndWait(() -> {
+            PanelSesiones panel = referencia.get();
+            panel.listaSesiones().setSelectedIndex(0);
+            assertFalse(panel.botonReproducir().isEnabled());
+            assertTrue(panel.botonDetener().isEnabled());
+            panel.botonDetener().doClick();
+        });
+        esperarDisponible(referencia.get().botonActualizar());
+        SwingUtilities.invokeAndWait(() -> {
+            assertFalse(referencia.get().botonDetener().isEnabled());
+            assertTrue(referencia.get().botonReproducir().isEnabled());
+            referencia.get().removeNotify();
+        });
+        assertEquals(1, detenciones.get());
+        assertEquals(null, observador.get());
+    }
+
     private static FachadaControlador fachada(
             BiFunction<Method, Object[], Object> manejador) {
         return (FachadaControlador) Proxy.newProxyInstance(
@@ -272,6 +340,10 @@ public class PanelSesionesTest {
                 new Class<?>[] {FachadaControlador.class},
                 (proxy, metodo, argumentos) ->
                         manejador.apply(metodo, argumentos));
+    }
+
+    private static DetalleSesion sesion(String nombre) {
+        return new DetalleSesion(nombre, 123456789);
     }
 
     private static void esperarDisponible(AbstractButton boton)

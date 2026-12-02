@@ -1,14 +1,11 @@
 package powerband.controlador;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -25,7 +22,6 @@ import powerband.input.EntradaMicrofono;
 import powerband.input.EntradaTableta;
 import powerband.input.EstadoEntrada;
 import powerband.input.ObservadorDesconexion;
-import powerband.input.ResultadoVerificacionTableta;
 import powerband.instrumentos.Control;
 import powerband.instrumentos.Instrumento;
 import powerband.instrumentos.Microfono;
@@ -113,6 +109,19 @@ final class ControladorDispositivos {
     protected List<String> listarDispositivos() {
         return listarDispositivos("control").stream()
                 .map(DispositivoEntrada::id).toList();
+    }
+
+    synchronized ResultadoActualizacionDispositivos actualizarDispositivos() {
+        Map<String, List<DispositivoEntrada>> resultados = new LinkedHashMap<>();
+        Map<String, RuntimeException> fallos = new LinkedHashMap<>();
+        for (String instrumento : INSTRUMENTOS) {
+            try {
+                resultados.put(instrumento, listarDispositivos(instrumento));
+            } catch (RuntimeException fallo) {
+                fallos.put(instrumento, fallo);
+            }
+        }
+        return new ResultadoActualizacionDispositivos(resultados, fallos);
     }
 
     protected List<DispositivoEntrada> listarDispositivos(String instrumentoId) {
@@ -304,24 +313,11 @@ final class ControladorDispositivos {
                             id, versionesDesconexion.getOrDefault(instrumento, 0L))));
         }
         copia.forEach((instrumento, asignacion) -> {
-            if ("control".equals(instrumento) && entradaControl.estaActiva()) {
+            if ("tableta".equals(instrumento)
+                    || ("control".equals(instrumento) && entradaControl.estaActiva())) {
                 return;
             }
             try {
-                if ("tableta".equals(instrumento)) {
-                    ResultadoVerificacionTableta resultado =
-                            entradaTableta.verificarPresenciaTableta(asignacion.id());
-                    if (resultado == ResultadoVerificacionTableta.NO_ENCONTRADA_CONFIRMADA) {
-                        retirarSiVigente(instrumento, asignacion);
-                    } else if (resultado == ResultadoVerificacionTableta.IDENTIDAD_AMBIGUA) {
-                        informarFalloComprobacion(instrumento,
-                                new IllegalStateException(
-                                        "La identidad de la tableta es ambigua"));
-                    } else {
-                        fallosComprobacion.remove(instrumento);
-                    }
-                    return;
-                }
                 DisponibilidadDispositivo disponibilidad = Objects.requireNonNull(
                         comprobadorDisponibilidad.apply(instrumento, asignacion.id()),
                         "La comprobación de disponibilidad devolvió null");

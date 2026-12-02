@@ -84,8 +84,6 @@ public final class Constantes {
     public static final double ZONA_MUERTA_JOYSTICK = 0.10;
     public static final double HISTERESIS_JOYSTICK = 0.03;
     public static final int CANTIDAD_REGIONES_JOYSTICK = 12;
-    public static final int INTENTOS_VERIFICACION_TABLETA = 3;
-    public static final int INTERVALO_VERIFICACION_TABLETA_MS = 500;
     public static final int NOTAS_POR_REGION_JOYSTICK = 8;
     public static final int DURACION_NOTA_SUPERIOR_CONTROL_MS = 500;
     public static final int ANTIRREBOTE_CONTROL_MS = 50;
@@ -98,6 +96,7 @@ public final class Constantes {
     public static final int CANALES_AUDIO = 1;
     public static final double AMPLITUD_MINIMA_MICROFONO = 0.75;
     public static final double AMPLITUD_MAXIMA_MICROFONO = 1.25;
+    public static final double INCREMENTO_AMPLITUD_MICROFONO = 0.2;
     public static final double UMBRAL_MICROFONO_DEFECTO = 0.02;
     public static final int TIEMPO_ESPERA_MICROFONO_MS = 250;
     public static final String VOICE_ID_MICROFONO = "microfono:voz-principal";

@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -37,13 +38,24 @@ public final class FachadaControladorFalsa implements FachadaControlador {
     private final Map<String, Object> opciones = new LinkedHashMap<>();
     private final List<String> sesiones = new ArrayList<>(List.of(
             "Demo Piano", "Demo Organo"));
+    private final Map<String, Long> fechasSesiones = new LinkedHashMap<>();
 
-    private EstadoControlador estado = EstadoControlador.INICIAL;
+    private volatile EstadoControlador estado = EstadoControlador.INICIAL;
     private boolean conectado;
     private boolean grabando;
     private boolean reproduciendo;
     private volatile boolean modoDescubrimientoTableta = true;
     private boolean microfonoSilenciado;
+
+    public FachadaControladorFalsa() {
+        long fecha = System.currentTimeMillis();
+        sesiones.forEach(nombre -> fechasSesiones.put(nombre, fecha));
+    }
+
+    @Override
+    public EstadoControlador estadoActual() {
+        return estado;
+    }
 
     @Override
     public boolean conectar() {
@@ -80,6 +92,15 @@ public final class FachadaControladorFalsa implements FachadaControlador {
             throw errorArgumento("El instrumento de ejemplo no existe");
         }
         return List.of(new DispositivoEntrada(dispositivo, dispositivo));
+    }
+
+    @Override
+    public ResultadoActualizacionDispositivos actualizarDispositivos() {
+        Map<String, List<DispositivoEntrada>> resultado = new LinkedHashMap<>();
+        for (String instrumento : INSTRUMENTOS_EJEMPLO) {
+            resultado.put(instrumento, listarDispositivos(instrumento));
+        }
+        return new ResultadoActualizacionDispositivos(resultado, Map.of());
     }
 
     @Override
@@ -254,6 +275,7 @@ public final class FachadaControladorFalsa implements FachadaControlador {
             throw errorArgumento("Ya existe la sesión de ejemplo: " + nombre);
         }
         sesiones.add(nombre);
+        fechasSesiones.put(nombre, System.currentTimeMillis());
         grabando = false;
         cambiarEstado(EstadoControlador.CONECTADO);
     }
@@ -271,8 +293,30 @@ public final class FachadaControladorFalsa implements FachadaControlador {
             notificarError(error.getMessage(), error);
             throw error;
         }
+
         return sesiones.stream()
                 .filter(sesion -> sesion.equalsIgnoreCase(nombre))
+                .toList();
+    }
+
+    @Override
+    public List<DetalleSesion> listarDetallesSesiones() {
+        return sesiones.stream()
+                .map(nombre -> new DetalleSesion(nombre, fechasSesiones.get(nombre)))
+                .toList();
+    }
+
+    @Override
+    public List<DetalleSesion> buscarDetallesSesiones(String nombre) {
+        try {
+            ValidacionesGenerales.validarNombre(nombre);
+        } catch (IllegalArgumentException error) {
+            notificarError(error.getMessage(), error);
+            throw error;
+        }
+        String filtro = nombre.toLowerCase(Locale.ROOT);
+        return listarDetallesSesiones().stream()
+                .filter(sesion -> sesion.nombre().toLowerCase(Locale.ROOT).contains(filtro))
                 .toList();
     }
 
@@ -284,6 +328,7 @@ public final class FachadaControladorFalsa implements FachadaControlador {
             notificarError(error.getMessage(), error);
             throw error;
         }
+
         if (!conectado || grabando || reproduciendo) {
             throw errorEstado(
                     "No se puede reproducir una sesión en el estado actual");
@@ -299,6 +344,16 @@ public final class FachadaControladorFalsa implements FachadaControlador {
 
         reproduciendo = true;
         cambiarEstado(EstadoControlador.REPRODUCIENDO);
+        reproduciendo = false;
+        cambiarEstado(EstadoControlador.CONECTADO);
+        return true;
+    }
+
+    @Override
+    public boolean detenerReproduccion() {
+        if (!reproduciendo) {
+            return false;
+        }
         reproduciendo = false;
         cambiarEstado(EstadoControlador.CONECTADO);
         return true;

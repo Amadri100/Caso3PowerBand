@@ -7,6 +7,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import powerband.controlador.FachadaControlador;
+
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -52,6 +54,20 @@ public class RevisionUITest {
                             clase.getSimpleName() + " recibe "
                                     + parametro.getType().getName());
                 }
+            }
+        }
+    }
+
+    @Test
+    public void sesionesNoExponeTiposDeArchivosEnFirmasGenericas() {
+        for (Class<?> clase : List.of(PanelSesiones.class, FachadaControlador.class)) {
+            for (Field campo : clase.getDeclaredFields()) {
+                assertFalse(campo.toGenericString().contains("powerband.archivos."),
+                        campo.toGenericString());
+            }
+            for (Method metodo : clase.getDeclaredMethods()) {
+                assertFalse(metodo.toGenericString().contains("powerband.archivos."),
+                        metodo.toGenericString());
             }
         }
     }

@@ -132,7 +132,7 @@ public class Microfono extends Instrumento {
         double ajustada = Math.max(
                         Constantes.AMPLITUD_MINIMA_MICROFONO,
                         Math.min(Constantes.AMPLITUD_MAXIMA_MICROFONO,
-                                amplitud));
+                                amplitud + Constantes.INCREMENTO_AMPLITUD_MICROFONO));
         return Math.max(Constantes.AMPLITUD_MINIMA,
                         Math.min(Constantes.AMPLITUD_MAXIMA, ajustada));
     }

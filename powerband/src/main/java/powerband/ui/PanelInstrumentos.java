@@ -4,9 +4,12 @@ import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
@@ -28,6 +31,7 @@ import javax.swing.SwingWorker;
 import powerband.controlador.EstadoControlador;
 import powerband.controlador.FachadaControlador;
 import powerband.controlador.ObservadorEstado;
+import powerband.controlador.ResultadoActualizacionDispositivos;
 import powerband.util.DispositivoEntrada;
 import powerband.logging.LoggerPowerBand;
 import powerband.logging.Log;
@@ -64,6 +68,9 @@ public final class PanelInstrumentos extends JPanel {
     private SwingWorker<?, ?> consultaActual;
     private boolean observadorRegistrado;
     private boolean actualizacionPendiente;
+    private boolean actualizacionEnCurso;
+    private ResultadoActualizacionDispositivos resultadoActualizacion;
+    private final Set<String> invalidacionesPendientes = new HashSet<>();
     private final ObservadorEstado observador = new ObservadorEstado() {
         @Override
         public void estadoCambiado(EstadoControlador estado) {
@@ -79,6 +86,10 @@ public final class PanelInstrumentos extends JPanel {
         @Override
         public void dispositivoDesconectado(String instrumento) {
             SwingUtilities.invokeLater(() -> {
+                invalidarResultado(instrumento);
+                if (actualizacionEnCurso) {
+                    invalidacionesPendientes.add(instrumento);
+                }
                 if (!Objects.equals(instrumento, listaInstrumentos.getSelectedValue())) {
                     return;
                 }
@@ -128,7 +139,7 @@ public final class PanelInstrumentos extends JPanel {
                 evento -> asignarDispositivo());
         botonSintetizadores.addActionListener(
                 evento -> asignarSintetizador());
-        botonActualizar.addActionListener(evento -> cargarSeleccion());
+        botonActualizar.addActionListener(evento -> actualizarDispositivos());
         modoDescubrimiento.addActionListener(evento -> {
             controlador.establecerModoDescubrimientoTableta(
                     modoDescubrimiento.isSelected());
@@ -223,6 +234,10 @@ public final class PanelInstrumentos extends JPanel {
 
     protected JButton botonDispositivo() {
         return botonDispositivo;
+    }
+
+    protected JButton botonActualizar() {
+        return botonActualizar;
     }
 
     protected JButton botonSintetizadores() {
@@ -393,11 +408,19 @@ public final class PanelInstrumentos extends JPanel {
         consultaEnCurso = true;
         mensajeEstado.setText("Buscando dispositivos para " + instrumento + "...");
         actualizarDisponibilidad(true);
+        ResultadoActualizacionDispositivos resultado = resultadoActualizacion;
         SwingWorker<Seleccion, Void> consulta = new SwingWorker<>() {
             @Override
             protected Seleccion doInBackground() {
+                List<DispositivoEntrada> dispositivos;
+                if (resultado == null || "tableta".equals(instrumento)
+                        || !resultado.dispositivos().containsKey(instrumento)) {
+                    dispositivos = controlador.listarDispositivos(instrumento);
+                } else {
+                    dispositivos = resultado.dispositivos().get(instrumento);
+                }
                 return new Seleccion(
-                        controlador.listarDispositivos(instrumento),
+                        dispositivos,
                         controlador.dispositivoPorInstrumento(),
                         controlador.sintetizadorPorInstrumento());
             }
@@ -411,6 +434,15 @@ public final class PanelInstrumentos extends JPanel {
                 try {
                     Seleccion seleccion = get();
                     cargarSeleccion(instrumento, seleccion);
+                    if (resultado != null && resultado.dispositivos().containsKey(instrumento)
+                            && resultado.fallos().containsKey(instrumento)) {
+                        mensajeEstado.setText(
+                                "La lista puede estar desactualizada: "
+                                + resultado.fallos().get(instrumento).getMessage());
+                    } else if ("control".equals(instrumento) && resultado != null) {
+                        mensajeEstado.setText("JInput puede conservar una lista anterior; "
+                                + "si el mando no aparece o no responde, reinicie PowerBand.");
+                    }
                 } catch (InterruptedException excepcion) {
                     Thread.currentThread().interrupt();
                     mensajeEstado.setText("No se pudieron detectar los dispositivos.");
@@ -426,6 +458,49 @@ public final class PanelInstrumentos extends JPanel {
         };
         consultaActual = consulta;
         consulta.execute();
+    }
+
+    private void actualizarDispositivos() {
+        if (operacionEnCurso) {
+            return;
+        }
+        ++versionConsulta;
+        consultaEnCurso = false;
+        actualizacionEnCurso = true;
+        mensajeEstado.setText("Actualizando dispositivos...");
+        ejecutarOperacion(controlador::actualizarDispositivos, resultado -> {
+            actualizacionEnCurso = false;
+            resultadoActualizacion = Objects.requireNonNull(resultado, "resultado");
+            for (String instrumento : invalidacionesPendientes) {
+                invalidarResultado(instrumento);
+            }
+            invalidacionesPendientes.clear();
+            if (!resultado.fallos().isEmpty()) {
+                resultado.fallos().forEach((instrumento, fallo) ->
+                        manejadorErrores.accept(new IllegalStateException(
+                                "No se pudieron actualizar dispositivos de " + instrumento,
+                                fallo)));
+            }
+            cargarSeleccion();
+        }, fallo -> {
+            actualizacionEnCurso = false;
+            invalidacionesPendientes.clear();
+            mensajeEstado.setText("No se pudieron actualizar los dispositivos.");
+            manejadorErrores.accept(fallo);
+        });
+    }
+
+    private void invalidarResultado(String instrumento) {
+        if (resultadoActualizacion == null) {
+            return;
+        }
+        Map<String, List<DispositivoEntrada>> dispositivos =
+                new HashMap<>(resultadoActualizacion.dispositivos());
+        Map<String, RuntimeException> fallos =
+                new HashMap<>(resultadoActualizacion.fallos());
+        dispositivos.remove(instrumento);
+        fallos.remove(instrumento);
+        resultadoActualizacion = new ResultadoActualizacionDispositivos(dispositivos, fallos);
     }
 
     private void cargarSeleccion(

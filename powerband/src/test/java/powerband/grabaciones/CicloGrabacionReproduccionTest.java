@@ -145,7 +145,7 @@ class CicloGrabacionReproduccionTest {
                 sintetizador.accionesEjecutadas);
         assertArrayEquals(new double[] {69.0, 0.75},
                 sintetizador.parametrosPorEjecucion.get(0));
-        assertArrayEquals(new double[] {81.0, 0.8},
+        assertArrayEquals(new double[] {81.0, 1.0},
                 sintetizador.parametrosPorEjecucion.get(1));
 
         new FinalizadorGrabacion(
@@ -178,7 +178,7 @@ class CicloGrabacionReproduccionTest {
                 sintetizador.accionesEjecutadas);
         assertArrayEquals(new double[] {69.0, 0.75},
                 sintetizador.parametrosPorEjecucion.get(0));
-        assertArrayEquals(new double[] {81.0, 0.8},
+        assertArrayEquals(new double[] {81.0, 1.0},
                 sintetizador.parametrosPorEjecucion.get(1));
     }
 

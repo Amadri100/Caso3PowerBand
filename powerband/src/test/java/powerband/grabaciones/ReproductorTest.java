@@ -257,6 +257,9 @@ class ReproductorTest {
                 comando(100, 99));
         SintetizadorFalso sintetizador =
                 new SintetizadorFalso(IdSintetizador.PIANO);
+        sintetizador.iniciar("en-vivo", new ParametrosNota(60, null, 0.6));
+        sintetizador.accionesEjecutadas.clear();
+        sintetizador.parametrosEjecutados.clear();
         CountDownLatch inicioEspera = new CountDownLatch(1);
         CountDownLatch bloqueoEspera = new CountDownLatch(1);
         Reproductor reproductor = reproductor(
@@ -293,6 +296,7 @@ class ReproductorTest {
                 sintetizador.accionesEjecutadas);
         assertEquals(List.of(60.0, 62.0),
                 sintetizador.parametrosEjecutados);
+        assertEquals(List.of("en-vivo"), List.copyOf(sintetizador.voces.keySet()));
         assertFalse(reproductor.detener());
         Files.delete(archivos.archivoMusica());
     }
