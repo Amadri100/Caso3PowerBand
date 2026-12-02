@@ -69,7 +69,7 @@ public final class BusComandos {
             ClaveVoz clave = new ClaveVoz(
                     sostenido.destino().id(), sostenido.identificador());
             if (sostenido.tipoAccion() == TipoAccion.FINALIZACION) {
-                vocesActivas.remove(clave);
+                vocesActivas.remove(clave); //record hace el hash con los datos no con el objeto en si.
             } else {
                 vocesActivas.put(clave, sostenido);
             }

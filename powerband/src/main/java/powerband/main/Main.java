@@ -29,7 +29,8 @@ public class Main {
             ventana.setVisible(true);
         });
     }
-
+    //Caso de una excepcion que no es capturada en ninguna parte 
+    //Se evita crashear el programa y se reporta.
     static void instalarManejadorExcepciones() {
         Thread.UncaughtExceptionHandler anterior = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((hilo, fallo) -> {
